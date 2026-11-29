@@ -110,8 +110,8 @@ class Table extends HTMLElement {
 
     updateData() {
         this.data = this.data.sort((a, b) => {
-            const value_a = this.sort_col.sort_value_func(a)
-            const value_b = this.sort_col.sort_value_func(b)
+            const value_a = this.sort_col.sort_value_func(a) ?? ''
+            const value_b = this.sort_col.sort_value_func(b) ?? ''
 
             return (value_a === value_b ? 0 : value_a > value_b ? 1 : -1) * (this.sort_descending ? -1 : 1)
         })
@@ -153,7 +153,7 @@ class Table extends HTMLElement {
 
             this.table_column_list.forEach((col) => {
                 const cell = tr.insertCell()
-                cell.replaceChildren(col.element_func(data))
+                cell.replaceChildren(col.element_func(data) ?? '')
             })
         })
 

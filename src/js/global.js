@@ -61,7 +61,7 @@ async function getServerData() {
         pbs_data.moves = convertPbsDataListToHash(Object.entries(server_data.PBS.Moves).map(([k, v]) => new PbsMove(k, v)))
         pbs_data.items = convertPbsDataListToHash(
             Object.entries(server_data.PBS.Items)
-                .filter(([k, v]) => v.Name != 'Unnamed')
+                .filter(([k, v]) => !v.IsSuper)
                 .map(([k, v]) => new PbsItem(k, v)),
         )
         pbs_data.pokemon = convertPbsDataListToHash(Object.entries(server_data.PBS.Pokemon).map(([k, v], i) => new PbsPokemon(k, v, i)))
@@ -101,8 +101,9 @@ async function getServerData() {
     }
 }
 
-function isPrimevalTextDisplay(value) {
-    return value ? '✓' : ''
+function boolCheckDisplay(value) {
+    // Since sort ascending is the first mode of a column click, we want the non-set value to be a non-displayable code point that comes after the check
+    return value ? '✓' : '\u2800'
 }
 
 function setPbsBaseMembers(self, k, v) {

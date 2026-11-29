@@ -28,7 +28,7 @@ function getTypeIcon(id, scale = 0.35) {
 }
 
 function getItemIcon(id, scale = 1.0) {
-    return getAtlasImg(sprite_atlas_data[`Item_${id}`], scale, pbs_data.items[id]._Data.Name)
+    return getAtlasImg(sprite_atlas_data[`Item_${pbs_data.items[id]._Data.SpriteID}`], scale, pbs_data.items[id]._Data.Name)
 }
 
 function getCategoryIcon(id, scale = 1.0) {

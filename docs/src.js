@@ -297,7 +297,7 @@ function getTypeIcon(id, scale = 0.35) {
 }
 
 function getItemIcon(id, scale = 1.0) {
-    return getAtlasImg(sprite_atlas_data[`Item_${id}`], scale, pbs_data.items[id]._Data.Name)
+    return getAtlasImg(sprite_atlas_data[`Item_${pbs_data.items[id]._Data.SpriteID}`], scale, pbs_data.items[id]._Data.Name)
 }
 
 function getCategoryIcon(id, scale = 1.0) {
@@ -455,8 +455,8 @@ class Table extends HTMLElement {
 
     updateData() {
         this.data = this.data.sort((a, b) => {
-            const value_a = this.sort_col.sort_value_func(a)
-            const value_b = this.sort_col.sort_value_func(b)
+            const value_a = this.sort_col.sort_value_func(a) ?? ''
+            const value_b = this.sort_col.sort_value_func(b) ?? ''
 
             return (value_a === value_b ? 0 : value_a > value_b ? 1 : -1) * (this.sort_descending ? -1 : 1)
         })
@@ -498,7 +498,7 @@ class Table extends HTMLElement {
 
             this.table_column_list.forEach((col) => {
                 const cell = tr.insertCell()
-                cell.replaceChildren(col.element_func(data))
+                cell.replaceChildren(col.element_func(data) ?? '')
             })
         })
 
@@ -579,7 +579,7 @@ class DexPage extends HTMLElement {
                         new TableColumn('Dex #', 16, (x) => new VerticalStack().setup([x.dex_num, x._Data.Name])).setSortValueFunc((x) => x.dex_num),
                         new TableColumn('', 10, (x) => x.img_icon),
                         new TableColumn('Type 1', 5, (x) => x.type1.img_icon).setSortValueFunc((x) => x.type1._ID),
-                        new TableColumn('Type 2', 5, (x) => x.type2?.img_icon ?? '').setSortValueFunc((x) => x.type2?._ID ?? '_'),
+                        new TableColumn('Type 2', 5, (x) => x.type2?.img_icon).setSortValueFunc((x) => x.type2?._ID ?? '_'),
                         new TableColumn('Abilities', 15, (x) => new VerticalStack().setup(x.abilities.map((y) => y.capsule_element))),
                         new TableColumn('Tribes', 15, (x) => new VerticalStack().setup(x.tribes.map((x) => x.capsule_element))),
                         new TableColumn('HP', 9, (x) => x._Data.BaseStats.HP).sameSortAsElement(),
@@ -601,7 +601,7 @@ class DexPage extends HTMLElement {
                     [
                         new TableColumn('Name', 15, (x) => x._Data.Name).sameSortAsElement(),
                         new TableColumn('Description', 75, (x) => x._Data.Description),
-                        new TableColumn('Is Primeval', 10, (x) => isPrimevalTextDisplay(x._Data.IsPrimeval)),
+                        new TableColumn('Is Primeval', 10, (x) => boolCheckDisplay(x._Data.IsPrimeval)).sameSortAsElement(),
                     ],
                     100,
                     (x) => this.addFilter(FilterConfig.AbilityNameFilter(x._Data.Name), this.target_data_list[0]),
@@ -613,17 +613,17 @@ class DexPage extends HTMLElement {
                 'filter_show_moves',
                 new Table().setup(
                     [
-                        new TableColumn('Name', 10, (x) => x._Data.Name ?? '').sameSortAsElement(),
-                        new TableColumn('Type', 5, (x) => x.type.img_icon ?? '').setSortValueFunc((x) => x._Data.Type ?? ''),
-                        new TableColumn('Category', 5, (x) => x.category_icon ?? '').setSortValueFunc((x) => x._Data.Category ?? ''),
-                        new TableColumn('Pow', 5, (x) => x._Data.Power ?? '').sameSortAsElement(),
-                        new TableColumn('Acc', 5, (x) => x._Data.Accuracy ?? '').sameSortAsElement(),
-                        new TableColumn('PP', 3, (x) => x._Data.TotalPP ?? '').sameSortAsElement(),
-                        new TableColumn('Prio', 5, (x) => (!x?._Data.Priority ? '' : x._Data.Priority)).sameSortAsElement(),
+                        new TableColumn('Name', 10, (x) => x._Data.Name).sameSortAsElement(),
+                        new TableColumn('Type', 5, (x) => x.type.img_icon).setSortValueFunc((x) => x._Data.Type),
+                        new TableColumn('Category', 5, (x) => x.category_icon).setSortValueFunc((x) => x._Data.Category),
+                        new TableColumn('Pow', 5, (x) => x._Data.Power).sameSortAsElement(),
+                        new TableColumn('Acc', 5, (x) => (x._Data.Accuracy ? x._Data.Accuracy : '')).sameSortAsElement(),
+                        new TableColumn('PP', 3, (x) => x._Data.TotalPP).sameSortAsElement(),
+                        new TableColumn('Prio', 5, (x) => x._Data.Priority).sameSortAsElement(),
                         new TableColumn('Flags', 10, (x) => x.display_flags).sameSortAsElement(),
                         new TableColumn('%', 5, (x) => ((x._Data.EffectChance ?? 100) == 100 ? '' : x._Data.EffectChance)).sameSortAsElement(),
-                        new TableColumn('Primeval', 7, (x) => isPrimevalTextDisplay(x._Data.IsPrimeval)).sameSortAsElement(),
-                        new TableColumn('Description', 40, (x) => x._Data.Description ?? ''),
+                        new TableColumn('Primeval', 7, (x) => boolCheckDisplay(x._Data.IsPrimeval)).sameSortAsElement(),
+                        new TableColumn('Description', 40, (x) => x._Data.Description),
                     ],
                     100,
                     (x) => this.addFilter(FilterConfig.MoveNameFilter(x._Data.Name), this.target_data_list[0]),
@@ -634,7 +634,18 @@ class DexPage extends HTMLElement {
                 this,
                 'filter_show_items',
                 new Table().setup(
-                    [new TableColumn('Name', 10, (x) => x._Data.Name ?? '').sameSortAsElement(), new TableColumn('', 5, (x) => x.item_icon ?? '')],
+                    [
+                        new TableColumn('Name', 10, (x) => x._Data.Name).sameSortAsElement(),
+                        new TableColumn('', 5, (x) => x.item_icon),
+                        new TableColumn('Held', 5, (x) => boolCheckDisplay(x._Data.IsHeld)).sameSortAsElement(),
+                        new TableColumn('Clothing', 7, (x) => boolCheckDisplay(x._Data.IsClothing)).sameSortAsElement(),
+                        new TableColumn('Herb', 5, (x) => boolCheckDisplay(x._Data.IsHerb)).sameSortAsElement(),
+                        new TableColumn('Berry', 5, (x) => boolCheckDisplay(x._Data.IsBerry)).sameSortAsElement(),
+                        new TableColumn('Gem', 5, (x) => boolCheckDisplay(x._Data.IsGem)).sameSortAsElement(),
+                        new TableColumn('TM', 5, (x) => boolCheckDisplay(x._Data.IsTM)).sameSortAsElement(),
+                        new TableColumn('Price', 5, (x) => (x._Data.Price == 0 ? '' : x._Data.Price)).sameSortAsElement(),
+                        new TableColumn('Description', 48, (x) => x._Data.Description),
+                    ],
                     100,
                 ),
                 Object.values(pbs_data.items),
@@ -920,6 +931,9 @@ class PbsTribe {
 class PbsItem {
     constructor(k, v) {
         setPbsBaseMembers(this, k, v)
+        this.move = this._Data.Move ? pbs_data.moves[this._Data.Move] : undefined
+        this._Data.Name = this.move?._Data?.Name ?? this._Data.Name
+        this._Data.Description = this.move?._Data?.Description ?? this._Data.Description
     }
 
     get item_icon() {
@@ -1201,7 +1215,7 @@ async function getServerData() {
         pbs_data.moves = convertPbsDataListToHash(Object.entries(server_data.PBS.Moves).map(([k, v]) => new PbsMove(k, v)))
         pbs_data.items = convertPbsDataListToHash(
             Object.entries(server_data.PBS.Items)
-                .filter(([k, v]) => v.Name != 'Unnamed')
+                .filter(([k, v]) => !v.IsSuper)
                 .map(([k, v]) => new PbsItem(k, v)),
         )
         pbs_data.pokemon = convertPbsDataListToHash(Object.entries(server_data.PBS.Pokemon).map(([k, v], i) => new PbsPokemon(k, v, i)))
@@ -1241,8 +1255,9 @@ async function getServerData() {
     }
 }
 
-function isPrimevalTextDisplay(value) {
-    return value ? '✓' : ''
+function boolCheckDisplay(value) {
+    // Since sort ascending is the first mode of a column click, we want the non-set value to be a non-displayable code point that comes after the check
+    return value ? '✓' : '\u2800'
 }
 
 function setPbsBaseMembers(self, k, v) {
