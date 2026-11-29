@@ -7,6 +7,8 @@ class AtlasImg extends HTMLElement {
 customElements.define('party-atlas-img', AtlasImg)
 
 function getAtlasImg(img_data, scale = 1.0, tooltip = '') {
+    if (!img_data) return // TODO: Set this up to return the missing icon
+
     const element = new AtlasImg()
     const img = element.getElementById('img')
 
@@ -25,16 +27,20 @@ function getTypeIcon(id, scale = 0.35) {
     return getAtlasImg(sprite_atlas_data[`Type_${id}`], scale, pbs_data.types[id]._Data.Name)
 }
 
+function getItemIcon(id, scale = 1.0) {
+    return getAtlasImg(sprite_atlas_data[`Item_${id}`], scale, pbs_data.items[id]._Data.Name)
+}
+
 function getCategoryIcon(id, scale = 1.0) {
     return getAtlasImg(sprite_atlas_data[`MoveCategory_${id}`], scale, id)
 }
 
 function getPokemonIconImg(id) {
-    return getAtlasImg(sprite_atlas_data[`Icon_${id ?? '000'}`], 1.0, pbs_data.pokemon[id]._Data.Name)
+    return getAtlasImg(sprite_atlas_data[`Icon_${id}`], 1.0, pbs_data.pokemon[id]._Data.Name)
 }
 
 function getPokemonFrontImg(id) {
-    return getAtlasImg(sprite_atlas_data[`Front_${id ?? '000'}`], 1.0, pbs_data.pokemon[id]._Data.Name)
+    return getAtlasImg(sprite_atlas_data[`Front_${id}`], 1.0, pbs_data.pokemon[id]._Data.Name)
 }
 
 async function sliceAtlasInBatches(atlas_meta_data, batch_size = 100) {

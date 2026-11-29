@@ -117,6 +117,15 @@ class DexPage extends HTMLElement {
                 ),
                 Object.values(pbs_data.moves),
             ),
+            new TargetData(
+                this,
+                'filter_show_items',
+                new Table().setup(
+                    [new TableColumn('Name', 10, (x) => x._Data.Name ?? '').sameSortAsElement(), new TableColumn('', 5, (x) => x.item_icon ?? '')],
+                    100,
+                ),
+                Object.values(pbs_data.items),
+            ),
         ]
 
         this.current_filter_form_card = null

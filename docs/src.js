@@ -276,6 +276,8 @@ class AtlasImg extends HTMLElement {
 customElements.define('party-atlas-img', AtlasImg)
 
 function getAtlasImg(img_data, scale = 1.0, tooltip = '') {
+    if (!img_data) return // TODO: Set this up to return the missing icon
+
     const element = new AtlasImg()
     const img = element.getElementById('img')
 
@@ -294,16 +296,20 @@ function getTypeIcon(id, scale = 0.35) {
     return getAtlasImg(sprite_atlas_data[`Type_${id}`], scale, pbs_data.types[id]._Data.Name)
 }
 
+function getItemIcon(id, scale = 1.0) {
+    return getAtlasImg(sprite_atlas_data[`Item_${id}`], scale, pbs_data.items[id]._Data.Name)
+}
+
 function getCategoryIcon(id, scale = 1.0) {
     return getAtlasImg(sprite_atlas_data[`MoveCategory_${id}`], scale, id)
 }
 
 function getPokemonIconImg(id) {
-    return getAtlasImg(sprite_atlas_data[`Icon_${id ?? '000'}`], 1.0, pbs_data.pokemon[id]._Data.Name)
+    return getAtlasImg(sprite_atlas_data[`Icon_${id}`], 1.0, pbs_data.pokemon[id]._Data.Name)
 }
 
 function getPokemonFrontImg(id) {
-    return getAtlasImg(sprite_atlas_data[`Front_${id ?? '000'}`], 1.0, pbs_data.pokemon[id]._Data.Name)
+    return getAtlasImg(sprite_atlas_data[`Front_${id}`], 1.0, pbs_data.pokemon[id]._Data.Name)
 }
 
 async function sliceAtlasInBatches(atlas_meta_data, batch_size = 100) {
@@ -624,6 +630,15 @@ class DexPage extends HTMLElement {
                 ),
                 Object.values(pbs_data.moves),
             ),
+            new TargetData(
+                this,
+                'filter_show_items',
+                new Table().setup(
+                    [new TableColumn('Name', 10, (x) => x._Data.Name ?? '').sameSortAsElement(), new TableColumn('', 5, (x) => x.item_icon ?? '')],
+                    100,
+                ),
+                Object.values(pbs_data.items),
+            ),
         ]
 
         this.current_filter_form_card = null
@@ -843,6 +858,18 @@ class PbsPokemonLevelMove {
     }
 }
 
+class PbsPokemonWildItem {
+    constructor(id) {
+        this.item = pbs_data.items[id]
+        this.chance = 0
+    }
+
+    addChance(chance) {
+        this.chance += chance
+        return this
+    }
+}
+
 class PbsPokemon {
     constructor(k, v, i) {
         setPbsBaseMembers(this, k, v)
@@ -863,6 +890,16 @@ class PbsPokemon {
         this.teachable_moves = this._Data.LineMoves?.map((x) => pbs_data.moves[x]) ?? []
         this.evo_moves = this._Data.UponEvoMoves?.map((x) => pbs_data.moves[x]) ?? []
         this.all_moves = [...new Set([...this.level_moves.map((x) => x.move), ...this.teachable_moves, ...this.evo_moves])]
+        this.wild_items = [
+            [this._Data.WildItemCommon, game_constants.WildItemChance.Common],
+            [this._Data.WildItemUncommon, game_constants.WildItemChance.Uncommon],
+            [this._Data.WildItemRare, game_constants.WildItemChance.Rare],
+        ]
+            .filter(([k, _]) => k)
+            .reduce((acc, [k, v]) => {
+                acc[k] = (acc[k] ?? new PbsPokemonWildItem(k, 0)).addChance(v)
+                return acc
+            }, {})
     }
 
     get img_icon() {
@@ -877,6 +914,16 @@ class PbsTribe {
 
     get capsule_element() {
         return new Capsule().setup(new TextWithTooltip(this._Data.Name, this._Data.Description), this)
+    }
+}
+
+class PbsItem {
+    constructor(k, v) {
+        setPbsBaseMembers(this, k, v)
+    }
+
+    get item_icon() {
+        return getItemIcon(this._ID)
     }
 }
 
@@ -1095,6 +1142,7 @@ document.addEventListener('DOMContentLoaded', () => getServerData())
 
 let sprite_atlas_data = {}
 let rx_data = {}
+let game_constants = {}
 let pbs_data = {}
 let local_data = {
     ignored_move_flags: [
@@ -1143,6 +1191,7 @@ async function getServerData() {
 
         server_data = await response.json()
         rx_data = server_data.RxData
+        game_constants = server_data.Constants
 
         // Build all the PBS data classes
         pbs_data.generations = [...new Set(Object.values(server_data.PBS.Pokemon).map((x) => x.Generation))].filter((x) => x).sort()
@@ -1150,6 +1199,11 @@ async function getServerData() {
         pbs_data.abilities = convertPbsDataListToHash(Object.entries(server_data.PBS.Abilities).map(([k, v]) => new PbsAbility(k, v)))
         pbs_data.tribes = convertPbsDataListToHash(Object.entries(server_data.PBS.Tribes).map(([k, v]) => new PbsTribe(k, v)))
         pbs_data.moves = convertPbsDataListToHash(Object.entries(server_data.PBS.Moves).map(([k, v]) => new PbsMove(k, v)))
+        pbs_data.items = convertPbsDataListToHash(
+            Object.entries(server_data.PBS.Items)
+                .filter(([k, v]) => v.Name != 'Unnamed')
+                .map(([k, v]) => new PbsItem(k, v)),
+        )
         pbs_data.pokemon = convertPbsDataListToHash(Object.entries(server_data.PBS.Pokemon).map(([k, v], i) => new PbsPokemon(k, v, i)))
 
         // Post-Processing

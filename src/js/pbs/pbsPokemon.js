@@ -5,6 +5,18 @@ class PbsPokemonLevelMove {
     }
 }
 
+class PbsPokemonWildItem {
+    constructor(id) {
+        this.item = pbs_data.items[id]
+        this.chance = 0
+    }
+
+    addChance(chance) {
+        this.chance += chance
+        return this
+    }
+}
+
 class PbsPokemon {
     constructor(k, v, i) {
         setPbsBaseMembers(this, k, v)
@@ -25,6 +37,16 @@ class PbsPokemon {
         this.teachable_moves = this._Data.LineMoves?.map((x) => pbs_data.moves[x]) ?? []
         this.evo_moves = this._Data.UponEvoMoves?.map((x) => pbs_data.moves[x]) ?? []
         this.all_moves = [...new Set([...this.level_moves.map((x) => x.move), ...this.teachable_moves, ...this.evo_moves])]
+        this.wild_items = [
+            [this._Data.WildItemCommon, game_constants.WildItemChance.Common],
+            [this._Data.WildItemUncommon, game_constants.WildItemChance.Uncommon],
+            [this._Data.WildItemRare, game_constants.WildItemChance.Rare],
+        ]
+            .filter(([k, _]) => k)
+            .reduce((acc, [k, v]) => {
+                acc[k] = (acc[k] ?? new PbsPokemonWildItem(k, 0)).addChance(v)
+                return acc
+            }, {})
     }
 
     get img_icon() {
