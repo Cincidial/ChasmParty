@@ -16,6 +16,9 @@ function getAtlasImg(img_data, scale = 1.0, tooltip = '') {
     img.height = Math.ceil(img_data.h * scale)
     img.title = tooltip
 
+    element.style.width = `${img.width}px`
+    element.style.height = `${img.height}px`
+
     const ctx = img.getContext('2d')
     ctx.scale(scale, scale)
     ctx.drawImage(img_data.img, 0, 0)
@@ -24,7 +27,7 @@ function getAtlasImg(img_data, scale = 1.0, tooltip = '') {
 }
 
 function getTypeIcon(id, scale = 0.35) {
-    return getAtlasImg(sprite_atlas_data[`Type_${id}`], scale, pbs_data.types[id]._Data.Name)
+    return id ? getAtlasImg(sprite_atlas_data[`Type_${id}`], scale, pbs_data.types[id]._Data.Name) : undefined
 }
 
 function getItemIcon(id, scale = 1.0) {
@@ -39,8 +42,8 @@ function getPokemonIconImg(id) {
     return getAtlasImg(sprite_atlas_data[`Icon_${id}`], 1.0, pbs_data.pokemon[id]._Data.Name)
 }
 
-function getPokemonFrontImg(id) {
-    return getAtlasImg(sprite_atlas_data[`Front_${id}`], 1.0, pbs_data.pokemon[id]._Data.Name)
+function getPokemonFrontImg(id, scale = 1.0) {
+    return getAtlasImg(sprite_atlas_data[`Front_${id}`], scale, pbs_data.pokemon[id]._Data.Name)
 }
 
 async function sliceAtlasInBatches(atlas_meta_data, batch_size = 100) {

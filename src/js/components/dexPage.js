@@ -63,10 +63,10 @@ class DexPage extends HTMLElement {
                 'filter_show_pokemon',
                 new Table().setup(
                     [
-                        new TableColumn('Dex #', 16, (x) => new VerticalStack().setup([x.dex_num, x._Data.Name])).setSortValueFunc((x) => x.dex_num),
-                        new TableColumn('', 10, (x) => x.img_icon),
-                        new TableColumn('Type 1', 5, (x) => x.type1.img_icon).setSortValueFunc((x) => x.type1._ID),
-                        new TableColumn('Type 2', 5, (x) => x.type2?.img_icon).setSortValueFunc((x) => x.type2?._ID ?? '_'),
+                        new TableColumn('Dex #', 13, (x) => new VerticalStack().setup([x.dex_num, x._Data.Name])).setSortValueFunc((x) => x.dex_num),
+                        new TableColumn('', 10, (x) => x.icon),
+                        new TableColumn('Type 1', 7, (x) => getTypeIcon(x.type1._ID)).setSortValueFunc((x) => x.type1._ID),
+                        new TableColumn('Type 2', 7, (x) => getTypeIcon(x.type2?._ID)).setSortValueFunc((x) => x.type2?._ID ?? '_'),
                         new TableColumn('Abilities', 15, (x) => new VerticalStack().setup(x.abilities.map((y) => y.capsule_element))),
                         new TableColumn('Tribes', 15, (x) => new VerticalStack().setup(x.tribes.map((x) => x.capsule_element))),
                         new TableColumn('HP', 9, (x) => x._Data.BaseStats.HP).sameSortAsElement(),
@@ -75,7 +75,7 @@ class DexPage extends HTMLElement {
                         new TableColumn('SpAtk', 9, (x) => x._Data.BaseStats.SpAtk).sameSortAsElement(),
                         new TableColumn('SpDef', 9, (x) => x._Data.BaseStats.SpDef).sameSortAsElement(),
                         new TableColumn('Speed', 9, (x) => x._Data.BaseStats.Spe).sameSortAsElement(),
-                        new TableColumn('BST', 10, (x) => x.bst).sameSortAsElement(),
+                        new TableColumn('BST', 9, (x) => x.bst).sameSortAsElement(),
                     ],
                     100,
                 ),
@@ -97,11 +97,23 @@ class DexPage extends HTMLElement {
             ),
             new TargetData(
                 this,
+                'filter_show_tribes',
+                new Table().setup(
+                    [
+                        new TableColumn('Name', 15, (x) => x._Data.Name).sameSortAsElement(),
+                        new TableColumn('Description', 85, (x) => x._Data.Description),
+                    ],
+                    100,
+                ),
+                Object.values(pbs_data.tribes),
+            ),
+            new TargetData(
+                this,
                 'filter_show_moves',
                 new Table().setup(
                     [
                         new TableColumn('Name', 10, (x) => x._Data.Name).sameSortAsElement(),
-                        new TableColumn('Type', 5, (x) => x.type.img_icon).setSortValueFunc((x) => x._Data.Type),
+                        new TableColumn('Type', 5, (x) => getTypeIcon(x.type._ID)).setSortValueFunc((x) => x._Data.Type),
                         new TableColumn('Category', 5, (x) => x.category_icon).setSortValueFunc((x) => x._Data.Category),
                         new TableColumn('Pow', 5, (x) => x._Data.Power).sameSortAsElement(),
                         new TableColumn('Acc', 5, (x) => (x._Data.Accuracy ? x._Data.Accuracy : '')).sameSortAsElement(),
@@ -136,6 +148,20 @@ class DexPage extends HTMLElement {
                     100,
                 ),
                 Object.values(pbs_data.items),
+            ),
+            new TargetData(
+                this,
+                'filter_show_types',
+                new Table().setup(
+                    [
+                        new TableColumn('', 5, (x) => getTypeIcon(x._ID, 0.25)),
+                        ...PbsType.non_pseudo_list.map(
+                            (def) => new TableColumn(getTypeIcon(def._ID, 0.25), 5, (atk) => PbsType.chart[atk._ID][def._ID]),
+                        ),
+                    ],
+                    server_data.Atlas.SpriteAtlas.Type.h * 0.25 + 5,
+                ),
+                Object.values(PbsType.non_pseudo_list),
             ),
         ]
 

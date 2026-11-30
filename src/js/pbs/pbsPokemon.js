@@ -49,7 +49,7 @@ class PbsPokemon {
             }, {})
     }
 
-    get img_icon() {
+    get icon() {
         return getPokemonIconImg(this._ID)
     }
 }

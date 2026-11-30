@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => getServerData())
 
+let server_data = {}
 let sprite_atlas_data = {}
 let rx_data = {}
 let game_constants = {}
@@ -45,7 +46,6 @@ async function getServerData() {
         return Object.fromEntries(data.map((x) => [x._ID, x]))
     }
 
-    let server_data = undefined
     async function handleData() {
         const response = await fetch('data.json')
 

@@ -1,6 +1,6 @@
 class TableColumn {
-    constructor(header_name, width_percentage, element_func) {
-        this.header_name = header_name
+    constructor(header_element, width_percentage, element_func) {
+        this.header_element = header_element // Note - Sortable non-text element are not supported because the header needs to be text when adding the asc/desc icon
         this.width_percentage = width_percentage
         this.sort_value_func = null
         this.element_func = element_func
@@ -66,13 +66,13 @@ class Table extends HTMLElement {
         header_row.replaceChildren(
             ...table_column_list.map((col) => {
                 const th = document.createElement('th')
-                th.textContent = col.header_name
+                th.replaceChildren(col.header_element)
                 th.style.width = `${col.width_percentage}%`
 
                 if (col.sort_value_func) {
                     if (!this.sort_col) {
                         this.sort_col = col
-                        th.textContent = `↑ ${col.header_name}`
+                        th.textContent = `↑ ${col.header_element}`
                     }
 
                     th.classList.add('sortable')
@@ -87,8 +87,8 @@ class Table extends HTMLElement {
                             this.sort_descending = false
                         }
 
-                        old_col.th.textContent = old_col.header_name
-                        new_col.th.textContent = `${this.sort_descending ? '↓' : '↑'} ${col.header_name}`
+                        old_col.th.textContent = old_col.header_element
+                        new_col.th.textContent = `${this.sort_descending ? '↓' : '↑'} ${col.header_element}`
                         this.updateData()
                     }
                 }
@@ -109,12 +109,14 @@ class Table extends HTMLElement {
     }
 
     updateData() {
-        this.data = this.data.sort((a, b) => {
-            const value_a = this.sort_col.sort_value_func(a) ?? ''
-            const value_b = this.sort_col.sort_value_func(b) ?? ''
+        if (this.sort_col) {
+            this.data = this.data.sort((a, b) => {
+                const value_a = this.sort_col.sort_value_func(a) ?? ''
+                const value_b = this.sort_col.sort_value_func(b) ?? ''
 
-            return (value_a === value_b ? 0 : value_a > value_b ? 1 : -1) * (this.sort_descending ? -1 : 1)
-        })
+                return (value_a === value_b ? 0 : value_a > value_b ? 1 : -1) * (this.sort_descending ? -1 : 1)
+            })
+        }
 
         this.table_scroll.scrollTo({ top: 0, behavior: 'smooth' })
         this.render()

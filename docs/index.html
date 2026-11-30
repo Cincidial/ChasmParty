@@ -307,8 +307,10 @@
     <div id="filtered_data_targets_checkboxes_list" class="centeredContainer">
         <party-filter-option id="filter_show_pokemon" key="pokemon">Pokémon</party-filter-option>
         <party-filter-option id="filter_show_abilities" key="abilities">Abilities</party-filter-option>
+        <party-filter-option id="filter_show_tribes" key="tribes">Tribes</party-filter-option>
         <party-filter-option id="filter_show_moves" key="moves">Moves</party-filter-option>
         <party-filter-option id="filter_show_items" key="items">Items</party-filter-option>
+        <party-filter-option id="filter_show_types" key="types">Type Chart</party-filter-option>
     </div>
     <div id="filtered_data_container" class="centeredContainer"></div>
 </template>
@@ -320,6 +322,12 @@
 </template>
 
 <template id="party-atlas-img-template">
+    <style>
+        :host {
+            display: block;
+            margin: auto;
+        }
+    </style>
     <canvas id="img"></canvas>
 </template>
 

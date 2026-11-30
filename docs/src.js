@@ -285,6 +285,9 @@ function getAtlasImg(img_data, scale = 1.0, tooltip = '') {
     img.height = Math.ceil(img_data.h * scale)
     img.title = tooltip
 
+    element.style.width = `${img.width}px`
+    element.style.height = `${img.height}px`
+
     const ctx = img.getContext('2d')
     ctx.scale(scale, scale)
     ctx.drawImage(img_data.img, 0, 0)
@@ -293,7 +296,7 @@ function getAtlasImg(img_data, scale = 1.0, tooltip = '') {
 }
 
 function getTypeIcon(id, scale = 0.35) {
-    return getAtlasImg(sprite_atlas_data[`Type_${id}`], scale, pbs_data.types[id]._Data.Name)
+    return id ? getAtlasImg(sprite_atlas_data[`Type_${id}`], scale, pbs_data.types[id]._Data.Name) : undefined
 }
 
 function getItemIcon(id, scale = 1.0) {
@@ -308,8 +311,8 @@ function getPokemonIconImg(id) {
     return getAtlasImg(sprite_atlas_data[`Icon_${id}`], 1.0, pbs_data.pokemon[id]._Data.Name)
 }
 
-function getPokemonFrontImg(id) {
-    return getAtlasImg(sprite_atlas_data[`Front_${id}`], 1.0, pbs_data.pokemon[id]._Data.Name)
+function getPokemonFrontImg(id, scale = 1.0) {
+    return getAtlasImg(sprite_atlas_data[`Front_${id}`], scale, pbs_data.pokemon[id]._Data.Name)
 }
 
 async function sliceAtlasInBatches(atlas_meta_data, batch_size = 100) {
@@ -344,8 +347,8 @@ async function sliceAtlasInBatches(atlas_meta_data, batch_size = 100) {
 }
 
 class TableColumn {
-    constructor(header_name, width_percentage, element_func) {
-        this.header_name = header_name
+    constructor(header_element, width_percentage, element_func) {
+        this.header_element = header_element // Note - Sortable non-text element are not supported because the header needs to be text when adding the asc/desc icon
         this.width_percentage = width_percentage
         this.sort_value_func = null
         this.element_func = element_func
@@ -411,13 +414,13 @@ class Table extends HTMLElement {
         header_row.replaceChildren(
             ...table_column_list.map((col) => {
                 const th = document.createElement('th')
-                th.textContent = col.header_name
+                th.replaceChildren(col.header_element)
                 th.style.width = `${col.width_percentage}%`
 
                 if (col.sort_value_func) {
                     if (!this.sort_col) {
                         this.sort_col = col
-                        th.textContent = `↑ ${col.header_name}`
+                        th.textContent = `↑ ${col.header_element}`
                     }
 
                     th.classList.add('sortable')
@@ -432,8 +435,8 @@ class Table extends HTMLElement {
                             this.sort_descending = false
                         }
 
-                        old_col.th.textContent = old_col.header_name
-                        new_col.th.textContent = `${this.sort_descending ? '↓' : '↑'} ${col.header_name}`
+                        old_col.th.textContent = old_col.header_element
+                        new_col.th.textContent = `${this.sort_descending ? '↓' : '↑'} ${col.header_element}`
                         this.updateData()
                     }
                 }
@@ -454,12 +457,14 @@ class Table extends HTMLElement {
     }
 
     updateData() {
-        this.data = this.data.sort((a, b) => {
-            const value_a = this.sort_col.sort_value_func(a) ?? ''
-            const value_b = this.sort_col.sort_value_func(b) ?? ''
+        if (this.sort_col) {
+            this.data = this.data.sort((a, b) => {
+                const value_a = this.sort_col.sort_value_func(a) ?? ''
+                const value_b = this.sort_col.sort_value_func(b) ?? ''
 
-            return (value_a === value_b ? 0 : value_a > value_b ? 1 : -1) * (this.sort_descending ? -1 : 1)
-        })
+                return (value_a === value_b ? 0 : value_a > value_b ? 1 : -1) * (this.sort_descending ? -1 : 1)
+            })
+        }
 
         this.table_scroll.scrollTo({ top: 0, behavior: 'smooth' })
         this.render()
@@ -576,10 +581,10 @@ class DexPage extends HTMLElement {
                 'filter_show_pokemon',
                 new Table().setup(
                     [
-                        new TableColumn('Dex #', 16, (x) => new VerticalStack().setup([x.dex_num, x._Data.Name])).setSortValueFunc((x) => x.dex_num),
-                        new TableColumn('', 10, (x) => x.img_icon),
-                        new TableColumn('Type 1', 5, (x) => x.type1.img_icon).setSortValueFunc((x) => x.type1._ID),
-                        new TableColumn('Type 2', 5, (x) => x.type2?.img_icon).setSortValueFunc((x) => x.type2?._ID ?? '_'),
+                        new TableColumn('Dex #', 13, (x) => new VerticalStack().setup([x.dex_num, x._Data.Name])).setSortValueFunc((x) => x.dex_num),
+                        new TableColumn('', 10, (x) => x.icon),
+                        new TableColumn('Type 1', 7, (x) => getTypeIcon(x.type1._ID)).setSortValueFunc((x) => x.type1._ID),
+                        new TableColumn('Type 2', 7, (x) => getTypeIcon(x.type2?._ID)).setSortValueFunc((x) => x.type2?._ID ?? '_'),
                         new TableColumn('Abilities', 15, (x) => new VerticalStack().setup(x.abilities.map((y) => y.capsule_element))),
                         new TableColumn('Tribes', 15, (x) => new VerticalStack().setup(x.tribes.map((x) => x.capsule_element))),
                         new TableColumn('HP', 9, (x) => x._Data.BaseStats.HP).sameSortAsElement(),
@@ -588,7 +593,7 @@ class DexPage extends HTMLElement {
                         new TableColumn('SpAtk', 9, (x) => x._Data.BaseStats.SpAtk).sameSortAsElement(),
                         new TableColumn('SpDef', 9, (x) => x._Data.BaseStats.SpDef).sameSortAsElement(),
                         new TableColumn('Speed', 9, (x) => x._Data.BaseStats.Spe).sameSortAsElement(),
-                        new TableColumn('BST', 10, (x) => x.bst).sameSortAsElement(),
+                        new TableColumn('BST', 9, (x) => x.bst).sameSortAsElement(),
                     ],
                     100,
                 ),
@@ -610,11 +615,23 @@ class DexPage extends HTMLElement {
             ),
             new TargetData(
                 this,
+                'filter_show_tribes',
+                new Table().setup(
+                    [
+                        new TableColumn('Name', 15, (x) => x._Data.Name).sameSortAsElement(),
+                        new TableColumn('Description', 85, (x) => x._Data.Description),
+                    ],
+                    100,
+                ),
+                Object.values(pbs_data.tribes),
+            ),
+            new TargetData(
+                this,
                 'filter_show_moves',
                 new Table().setup(
                     [
                         new TableColumn('Name', 10, (x) => x._Data.Name).sameSortAsElement(),
-                        new TableColumn('Type', 5, (x) => x.type.img_icon).setSortValueFunc((x) => x._Data.Type),
+                        new TableColumn('Type', 5, (x) => getTypeIcon(x.type._ID)).setSortValueFunc((x) => x._Data.Type),
                         new TableColumn('Category', 5, (x) => x.category_icon).setSortValueFunc((x) => x._Data.Category),
                         new TableColumn('Pow', 5, (x) => x._Data.Power).sameSortAsElement(),
                         new TableColumn('Acc', 5, (x) => (x._Data.Accuracy ? x._Data.Accuracy : '')).sameSortAsElement(),
@@ -649,6 +666,20 @@ class DexPage extends HTMLElement {
                     100,
                 ),
                 Object.values(pbs_data.items),
+            ),
+            new TargetData(
+                this,
+                'filter_show_types',
+                new Table().setup(
+                    [
+                        new TableColumn('', 5, (x) => getTypeIcon(x._ID, 0.25)),
+                        ...PbsType.non_pseudo_list.map(
+                            (def) => new TableColumn(getTypeIcon(def._ID, 0.25), 5, (atk) => PbsType.chart[atk._ID][def._ID]),
+                        ),
+                    ],
+                    server_data.Atlas.SpriteAtlas.Type.h * 0.25 + 5,
+                ),
+                Object.values(PbsType.non_pseudo_list),
             ),
         ]
 
@@ -913,7 +944,7 @@ class PbsPokemon {
             }, {})
     }
 
-    get img_icon() {
+    get icon() {
         return getPokemonIconImg(this._ID)
     }
 }
@@ -952,20 +983,20 @@ class PbsAbility {
 }
 
 class PbsType {
-    static type_chart = {} // This is setup as `type_chart[user_type][target_type] = multiplier`
+    static chart = {} // This is setup as `chart[atk][def] = multiplier`
     static init(pbs_types) {
-        pbs_types.forEach((x) => (this.type_chart[x._ID] = {}))
-        pbs_types.filter((x) => x._Data.Resistances).forEach((x) => x._Data.Resistances.forEach((y) => (this.type_chart[y][x._ID] = 0.5)))
-        pbs_types.filter((x) => x._Data.Immunities).forEach((x) => x._Data.Immunities.forEach((y) => (this.type_chart[y][x._ID] = 0)))
-        pbs_types.filter((x) => x._Data.Weaknesses).forEach((x) => x._Data.Weaknesses.forEach((y) => (this.type_chart[y][x._ID] = 2)))
+        pbs_types.forEach((x) => (this.chart[x._ID] = {}))
+        pbs_types.filter((x) => x._Data.Resistances).forEach((x) => x._Data.Resistances.forEach((y) => (this.chart[y][x._ID] = 0.5)))
+        pbs_types.filter((x) => x._Data.Immunities).forEach((x) => x._Data.Immunities.forEach((y) => (this.chart[y][x._ID] = 0)))
+        pbs_types.filter((x) => x._Data.Weaknesses).forEach((x) => x._Data.Weaknesses.forEach((y) => (this.chart[y][x._ID] = 2)))
+    }
+
+    static get non_pseudo_list() {
+        return Object.values(pbs_data.types).filter((x) => !x._Data.IsPseudoType)
     }
 
     constructor(k, v) {
         setPbsBaseMembers(this, v.InternalName, v)
-    }
-
-    get img_icon() {
-        return getTypeIcon(this._ID)
     }
 }
 
@@ -1154,6 +1185,7 @@ class FilterConfig {
 
 document.addEventListener('DOMContentLoaded', () => getServerData())
 
+let server_data = {}
 let sprite_atlas_data = {}
 let rx_data = {}
 let game_constants = {}
@@ -1199,7 +1231,6 @@ async function getServerData() {
         return Object.fromEntries(data.map((x) => [x._ID, x]))
     }
 
-    let server_data = undefined
     async function handleData() {
         const response = await fetch('data.json')
 
