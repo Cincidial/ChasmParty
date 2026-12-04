@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => getServerData())
 
 let server_data = {}
-let sprite_atlas_data = {}
+let sliced_atlas_data = {}
 let rx_data = {}
 let game_constants = {}
 let pbs_data = {}
@@ -92,7 +92,13 @@ async function getServerData() {
 
     try {
         await handleData()
-        sprite_atlas_data = await sliceAtlasInBatches(server_data.Atlas.SpriteAtlas)
+        const data_version = server_data.DataVersion
+
+        sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
+        if (Object.keys(sliced_atlas_data).length === 0) {
+            await PersistedDataHandler.sliceAndStoreAtlas(data_version, server_data.Atlas.SpriteAtlas)
+            sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
+        }
 
         loading_splash.remove()
         document.body.appendChild(new DexPage())
