@@ -154,12 +154,16 @@ class DexPage extends HTMLElement {
                 'filter_show_types',
                 new Table().setup(
                     [
-                        new TableColumn('', 5, (x) => getTypeIcon(x._ID, 0.25)),
+                        new TableColumn(new VerticalStack().setup(['Def →', 'Atk ↓']), 5, (x) => getTypeIcon(x._ID, 0.25)),
                         ...PbsType.non_pseudo_list.map(
-                            (def) => new TableColumn(getTypeIcon(def._ID, 0.25), 5, (atk) => PbsType.chart[atk._ID][def._ID]),
+                            (def) =>
+                                new TableColumn(getTypeIcon(def._ID, 0.25), 5, (atk, td) =>
+                                    new TypeChartCell().setup(PbsType.chart[atk._ID][def._ID], td),
+                                ),
                         ),
                     ],
                     server_data.Atlas.SpriteAtlas.Type.h * 0.25 + 5,
+                    () => {},
                 ),
                 Object.values(PbsType.non_pseudo_list),
             ),

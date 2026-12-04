@@ -224,6 +224,40 @@ class VerticalStack extends HTMLElement {
 }
 customElements.define('party-vertical-stack', VerticalStack)
 
+class TypeChartCell extends HTMLElement {
+    constructor() {
+        super()
+        setupElement(this, 'party-type-chart-cell-template')
+
+        this.div = this.getElementById('div')
+    }
+
+    setup(multiplier, td) {
+        this.div.innerText = multiplier
+        if (multiplier > 2) {
+            this.div.title = 'Hyper Effective'
+            td.style = 'background-color: #00c275;'
+        } else if (multiplier > 1) {
+            this.div.title = 'Super Effective'
+            td.style = 'background-color: #04f07a; color: #38393b;'
+        } else if (multiplier == 0) {
+            this.div.title = 'Immune'
+            td.style = 'background-color: #1b1919; color: #e8eadd'
+        } else if (multiplier < 0.5) {
+            this.div.title = 'Barely Effective'
+            td.style = 'background-color: #fbb05f;'
+        } else if (multiplier < 1) {
+            this.div.title = 'Not Very Effective'
+            td.style = 'background-color: #d77e63; color: #38393b;'
+        } else if (multiplier == 1) {
+            this.div.innerText = ''
+        }
+
+        return this
+    }
+}
+customElements.define('party-type-chart-cell', TypeChartCell)
+
 class FilterGroupDisplay extends HTMLElement {
     constructor() {
         super()
@@ -472,7 +506,7 @@ class Table extends HTMLElement {
 
             this.table_column_list.forEach((col) => {
                 const cell = tr.insertCell()
-                cell.replaceChildren(col.element_func(data) ?? '')
+                cell.replaceChildren(col.element_func(data, cell) ?? '')
             })
         })
 
@@ -641,12 +675,16 @@ class DexPage extends HTMLElement {
                 'filter_show_types',
                 new Table().setup(
                     [
-                        new TableColumn('', 5, (x) => getTypeIcon(x._ID, 0.25)),
+                        new TableColumn(new VerticalStack().setup(['Def →', 'Atk ↓']), 5, (x) => getTypeIcon(x._ID, 0.25)),
                         ...PbsType.non_pseudo_list.map(
-                            (def) => new TableColumn(getTypeIcon(def._ID, 0.25), 5, (atk) => PbsType.chart[atk._ID][def._ID]),
+                            (def) =>
+                                new TableColumn(getTypeIcon(def._ID, 0.25), 5, (atk, td) =>
+                                    new TypeChartCell().setup(PbsType.chart[atk._ID][def._ID], td),
+                                ),
                         ),
                     ],
                     server_data.Atlas.SpriteAtlas.Type.h * 0.25 + 5,
+                    () => {},
                 ),
                 Object.values(PbsType.non_pseudo_list),
             ),
@@ -954,7 +992,7 @@ class PbsAbility {
 class PbsType {
     static chart = {} // This is setup as `chart[atk][def] = multiplier`
     static init(pbs_types) {
-        pbs_types.forEach((x) => (this.chart[x._ID] = {}))
+        pbs_types.forEach((x) => (this.chart[x._ID] = Object.fromEntries(pbs_types.map((x) => [x._ID, 1.0]))))
         pbs_types.filter((x) => x._Data.Resistances).forEach((x) => x._Data.Resistances.forEach((y) => (this.chart[y][x._ID] = 0.5)))
         pbs_types.filter((x) => x._Data.Immunities).forEach((x) => x._Data.Immunities.forEach((y) => (this.chart[y][x._ID] = 0)))
         pbs_types.filter((x) => x._Data.Weaknesses).forEach((x) => x._Data.Weaknesses.forEach((y) => (this.chart[y][x._ID] = 2)))

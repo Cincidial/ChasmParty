@@ -155,7 +155,7 @@ class Table extends HTMLElement {
 
             this.table_column_list.forEach((col) => {
                 const cell = tr.insertCell()
-                cell.replaceChildren(col.element_func(data) ?? '')
+                cell.replaceChildren(col.element_func(data, cell) ?? '')
             })
         })
 
