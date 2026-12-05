@@ -12,6 +12,6 @@ class PbsType {
     }
 
     constructor(k, v) {
-        setPbsBaseMembers(this, v.InternalName, v)
+        setDataClassBaseMembers(this, v.InternalName, v)
     }
 }

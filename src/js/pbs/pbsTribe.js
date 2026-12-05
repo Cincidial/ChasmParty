@@ -1,6 +1,6 @@
 class PbsTribe {
     constructor(k, v) {
-        setPbsBaseMembers(this, k, v)
+        setDataClassBaseMembers(this, k, v)
     }
 
     get capsule_element() {

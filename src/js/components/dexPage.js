@@ -167,6 +167,36 @@ class DexPage extends HTMLElement {
                 ),
                 Object.values(PbsType.non_pseudo_list),
             ),
+            new TargetData(
+                this,
+                'filter_show_maps',
+                new Table().setup(
+                    [
+                        new TableColumn('Min Level Cap', 10, (x) => x.min_level_cap).sameSortAsElement(),
+                        new TableColumn('Name', 90, (x) => x._Data.Name).sameSortAsElement(),
+                        new TableColumn('Dev Order', 10, (x) => x._Data.ListOrder).sameSortAsElement(),
+                    ],
+                    50,
+                ),
+                Object.values(rx_data.maps),
+            ),
+            new TargetData(
+                this,
+                'filter_show_encounters',
+                new Table().setup(
+                    [
+                        new TableColumn('Pokémon', 10, (x) =>
+                            new VerticalStack().setup([getPokemonIconImg(x.pokemon._ID), x.pokemon._Data.Name]),
+                        ).setSortValueFunc((x) => x.pokemon._Data.Name),
+                        new TableColumn('Location', 10, (x) => x.map._Data.Name).sameSortAsElement(),
+                        new TableColumn('Spot', 10, (x) => x.display_zone).sameSortAsElement(),
+                        new TableColumn('Min Lvl Cap', 10, (x) => x.min_level_cap).sameSortAsElement(),
+                        new TableColumn('Level', 10, (x) => `${x.min_level} - ${x.max_level ?? x.min_level}`).setSortValueFunc((x) => x.min_level),
+                    ],
+                    100,
+                ),
+                Object.values(Object.values(pbs_data.pokemon).flatMap((x) => x.encounters)),
+            ),
         ]
 
         this.current_filter_form_card = null

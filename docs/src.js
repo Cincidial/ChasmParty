@@ -688,6 +688,36 @@ class DexPage extends HTMLElement {
                 ),
                 Object.values(PbsType.non_pseudo_list),
             ),
+            new TargetData(
+                this,
+                'filter_show_maps',
+                new Table().setup(
+                    [
+                        new TableColumn('Min Level Cap', 10, (x) => x.min_level_cap).sameSortAsElement(),
+                        new TableColumn('Name', 90, (x) => x._Data.Name).sameSortAsElement(),
+                        new TableColumn('Dev Order', 10, (x) => x._Data.ListOrder).sameSortAsElement(),
+                    ],
+                    50,
+                ),
+                Object.values(rx_data.maps),
+            ),
+            new TargetData(
+                this,
+                'filter_show_encounters',
+                new Table().setup(
+                    [
+                        new TableColumn('Pokémon', 10, (x) =>
+                            new VerticalStack().setup([getPokemonIconImg(x.pokemon._ID), x.pokemon._Data.Name]),
+                        ).setSortValueFunc((x) => x.pokemon._Data.Name),
+                        new TableColumn('Location', 10, (x) => x.map._Data.Name).sameSortAsElement(),
+                        new TableColumn('Spot', 10, (x) => x.display_zone).sameSortAsElement(),
+                        new TableColumn('Min Lvl Cap', 10, (x) => x.min_level_cap).sameSortAsElement(),
+                        new TableColumn('Level', 10, (x) => `${x.min_level} - ${x.max_level ?? x.min_level}`).setSortValueFunc((x) => x.min_level),
+                    ],
+                    100,
+                ),
+                Object.values(Object.values(pbs_data.pokemon).flatMap((x) => x.encounters)),
+            ),
         ]
 
         this.current_filter_form_card = null
@@ -921,7 +951,7 @@ class PbsPokemonWildItem {
 
 class PbsPokemon {
     constructor(k, v, i) {
-        setPbsBaseMembers(this, k, v)
+        setDataClassBaseMembers(this, k, v)
 
         this.dex_num = i + 1
         this.root_evolution = this._Data.Prevo == undefined ? this : undefined
@@ -940,15 +970,16 @@ class PbsPokemon {
         this.evo_moves = this._Data.UponEvoMoves?.map((x) => pbs_data.moves[x]) ?? []
         this.all_moves = [...new Set([...this.level_moves.map((x) => x.move), ...this.teachable_moves, ...this.evo_moves])]
         this.wild_items = [
-            [this._Data.WildItemCommon, game_constants.WildItemChance.Common],
-            [this._Data.WildItemUncommon, game_constants.WildItemChance.Uncommon],
-            [this._Data.WildItemRare, game_constants.WildItemChance.Rare],
+            [this._Data.WildItemCommon, server_data.Constants.WildItemChance.Common],
+            [this._Data.WildItemUncommon, server_data.Constants.WildItemChance.Uncommon],
+            [this._Data.WildItemRare, server_data.Constants.WildItemChance.Rare],
         ]
             .filter(([k, _]) => k)
             .reduce((acc, [k, v]) => {
                 acc[k] = (acc[k] ?? new PbsPokemonWildItem(k, 0)).addChance(v)
                 return acc
             }, {})
+        this.encounters = []
     }
 
     get icon() {
@@ -958,7 +989,7 @@ class PbsPokemon {
 
 class PbsTribe {
     constructor(k, v) {
-        setPbsBaseMembers(this, k, v)
+        setDataClassBaseMembers(this, k, v)
     }
 
     get capsule_element() {
@@ -968,7 +999,7 @@ class PbsTribe {
 
 class PbsItem {
     constructor(k, v) {
-        setPbsBaseMembers(this, k, v)
+        setDataClassBaseMembers(this, k, v)
         this.move = this._Data.Move ? pbs_data.moves[this._Data.Move] : undefined
         this._Data.Name = this.move?._Data?.Name ?? this._Data.Name
         this._Data.Description = this.move?._Data?.Description ?? this._Data.Description
@@ -981,7 +1012,7 @@ class PbsItem {
 
 class PbsAbility {
     constructor(k, v) {
-        setPbsBaseMembers(this, k, v)
+        setDataClassBaseMembers(this, k, v)
     }
 
     get capsule_element() {
@@ -1003,13 +1034,13 @@ class PbsType {
     }
 
     constructor(k, v) {
-        setPbsBaseMembers(this, v.InternalName, v)
+        setDataClassBaseMembers(this, v.InternalName, v)
     }
 }
 
 class PbsMove {
     constructor(k, v) {
-        setPbsBaseMembers(this, k, v)
+        setDataClassBaseMembers(this, k, v)
 
         this.type = pbs_data.types[this._Data.Type]
         this.display_flags = this._Data.Flags?.filter((x) => !local_data.ignored_move_flags.includes(x))?.join(', ') ?? ''
@@ -1017,6 +1048,35 @@ class PbsMove {
 
     get category_icon() {
         return getCategoryIcon(this._Data.Category)
+    }
+}
+
+class PbsEncounter {
+    static processPbsData(k, v) {
+        const map = rx_data.maps[k]
+        v.Tables.forEach((x) => {
+            x.Encounters.forEach((y) => {
+                new PbsEncounter(map, x, y)
+            })
+        })
+    }
+
+    constructor(map, table, encounter) {
+        this.map = map
+        this.map.encounters.push(this)
+
+        this.zone = table.Zone
+        this.display_zone = local_data.encounter_zone_display_names[this.zone]
+        this.is_trade = this.zone == 'Special'
+        this.rate = this.is_trade ? 0 : table.Rate
+        this.min_level_cap = table.MinLvlCap
+        this.normal_level_cap = table.NormalLvlCap
+
+        this.weight = encounter.Weight
+        this.min_level = encounter.MinLvl
+        this.max_level = encounter.MaxLvl
+        this.pokemon = pbs_data.pokemon[encounter.Pokemon]
+        this.pokemon.encounters.push(this)
     }
 }
 
@@ -1321,12 +1381,29 @@ class FilterConfig {
     }
 }
 
+class RxMap {
+    constructor(k, v) {
+        setDataClassBaseMembers(this, k, v)
+        this.from_map = undefined
+        this.to_maps = []
+        this.encounters = []
+        this.items = {}
+        this.trainers = {}
+    }
+
+    postProcessing() {
+        this.from_map = rx_data.maps[this._Data.FromMapId]
+        this.to_maps = this._Data.ToMapIds.map((x) => rx_data.maps[x])
+
+        this.min_level_cap = Math.min(...this.encounters.map((x) => x.min_level_cap))
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => getServerData())
 
 let server_data = {}
 let sliced_atlas_data = {}
 let rx_data = {}
-let game_constants = {}
 let pbs_data = {}
 let local_data = {
     ignored_move_flags: [
@@ -1343,6 +1420,24 @@ let local_data = {
         'CanMagicCoat',
         'FakeRandomEffect',
     ],
+    encounter_zone_display_names: {
+        Special: 'Trade / Gift / Other',
+        Land: 'Grass',
+        LandTinted: 'Secret Grass',
+        FloweryGrass: 'Yellow Flowers',
+        LandTall: 'Tall Grass',
+        DarkCave: 'Dark Ground',
+        LandSparse: 'Sparse Grass',
+        Puddle: 'Puddle',
+        Mud: 'Mud',
+        FloweryGrass2: 'Blue Flowers',
+        SewerFloor: 'Dirty Floor',
+        SewerWater: 'Sewage',
+        Cloud: 'Dark Clouds',
+        ActiveWater: 'Deep Water',
+        FishingContest: 'Surfing',
+        WaterGrass: 'Water Grass',
+    },
     move_target_text_map: {
         NearOther: 'Near',
         User: '',
@@ -1365,31 +1460,35 @@ let local_data = {
 async function getServerData() {
     const loading_splash = document.getElementById('loading_splash')
 
-    function convertPbsDataListToHash(data) {
+    function convertDataListToHash(data) {
         return Object.fromEntries(data.map((x) => [x._ID, x]))
     }
 
     async function handleData() {
         const response = await fetch('data.json')
-
         server_data = await response.json()
-        rx_data = server_data.RxData
-        game_constants = server_data.Constants
 
         // Build all the PBS data classes
         pbs_data.generations = [...new Set(Object.values(server_data.PBS.Pokemon).map((x) => x.Generation))].filter((x) => x).sort()
-        pbs_data.types = convertPbsDataListToHash(Object.entries(server_data.PBS.Types).map(([k, v]) => new PbsType(k, v)))
-        pbs_data.abilities = convertPbsDataListToHash(Object.entries(server_data.PBS.Abilities).map(([k, v]) => new PbsAbility(k, v)))
-        pbs_data.tribes = convertPbsDataListToHash(Object.entries(server_data.PBS.Tribes).map(([k, v]) => new PbsTribe(k, v)))
-        pbs_data.moves = convertPbsDataListToHash(Object.entries(server_data.PBS.Moves).map(([k, v]) => new PbsMove(k, v)))
-        pbs_data.items = convertPbsDataListToHash(
+        pbs_data.types = convertDataListToHash(Object.entries(server_data.PBS.Types).map(([k, v]) => new PbsType(k, v)))
+        pbs_data.abilities = convertDataListToHash(Object.entries(server_data.PBS.Abilities).map(([k, v]) => new PbsAbility(k, v)))
+        pbs_data.tribes = convertDataListToHash(Object.entries(server_data.PBS.Tribes).map(([k, v]) => new PbsTribe(k, v)))
+        pbs_data.moves = convertDataListToHash(Object.entries(server_data.PBS.Moves).map(([k, v]) => new PbsMove(k, v)))
+        pbs_data.items = convertDataListToHash(
             Object.entries(server_data.PBS.Items)
                 .filter(([k, v]) => !v.IsSuper)
                 .map(([k, v]) => new PbsItem(k, v)),
         )
-        pbs_data.pokemon = convertPbsDataListToHash(Object.entries(server_data.PBS.Pokemon).map(([k, v], i) => new PbsPokemon(k, v, i)))
+        pbs_data.pokemon = convertDataListToHash(Object.entries(server_data.PBS.Pokemon).map(([k, v], i) => new PbsPokemon(k, v, i)))
+
+        // Build all the RX data classes
+        rx_data.maps = convertDataListToHash(Object.entries(server_data.RxData.Maps).map(([k, v]) => new RxMap(k, v)))
+
+        // Process encounters - unlike other data, these are distributed to their associated pokemon & maps
+        Object.entries(server_data.PBS.Encounters).forEach(([k, v]) => PbsEncounter.processPbsData(k, v))
 
         // Post-Processing
+        Object.values(rx_data.maps).forEach((x) => x.postProcessing())
         PbsType.init(Object.values(pbs_data.types))
 
         const evolutions_to_process = Object.values(pbs_data.pokemon).filter((x) => x.root_evolution)
@@ -1435,7 +1534,7 @@ function boolCheckDisplay(value) {
     return value ? '✓' : '\u2800'
 }
 
-function setPbsBaseMembers(self, k, v) {
+function setDataClassBaseMembers(self, k, v) {
     // No a base class cannot be used because the build script might not put the base class first in src.js
     // Yes, this is very janky, but so is writing this website in pure JS
     self._ID = k

@@ -19,7 +19,7 @@ class PbsPokemonWildItem {
 
 class PbsPokemon {
     constructor(k, v, i) {
-        setPbsBaseMembers(this, k, v)
+        setDataClassBaseMembers(this, k, v)
 
         this.dex_num = i + 1
         this.root_evolution = this._Data.Prevo == undefined ? this : undefined
@@ -38,15 +38,16 @@ class PbsPokemon {
         this.evo_moves = this._Data.UponEvoMoves?.map((x) => pbs_data.moves[x]) ?? []
         this.all_moves = [...new Set([...this.level_moves.map((x) => x.move), ...this.teachable_moves, ...this.evo_moves])]
         this.wild_items = [
-            [this._Data.WildItemCommon, game_constants.WildItemChance.Common],
-            [this._Data.WildItemUncommon, game_constants.WildItemChance.Uncommon],
-            [this._Data.WildItemRare, game_constants.WildItemChance.Rare],
+            [this._Data.WildItemCommon, server_data.Constants.WildItemChance.Common],
+            [this._Data.WildItemUncommon, server_data.Constants.WildItemChance.Uncommon],
+            [this._Data.WildItemRare, server_data.Constants.WildItemChance.Rare],
         ]
             .filter(([k, _]) => k)
             .reduce((acc, [k, v]) => {
                 acc[k] = (acc[k] ?? new PbsPokemonWildItem(k, 0)).addChance(v)
                 return acc
             }, {})
+        this.encounters = []
     }
 
     get icon() {
