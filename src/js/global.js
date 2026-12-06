@@ -1,5 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => getServerData())
-
+let page_map = {}
 let server_data = {}
 let sliced_atlas_data = {}
 let rx_data = {}
@@ -54,6 +53,20 @@ let local_data = {
         FoeSide: '',
         UserOrNearOther: '',
     },
+}
+
+function pushPage(page) {
+    const is_first = Object.keys(page_map).length == 0
+    const id = crypto.randomUUID()
+    page_map[id] = page
+
+    if (is_first) {
+        navigation.updateCurrentEntry({ state: { id } })
+        document.body.appendChild(page)
+        return
+    }
+
+    navigation.navigate(location.href, { state: { id }, history: 'push' })
 }
 
 async function getServerData() {
@@ -122,7 +135,7 @@ async function getServerData() {
         }
 
         loading_splash.remove()
-        document.body.appendChild(new DexPage())
+        pushPage(new DexPage())
     } catch (error) {
         console.log(`Data load error: ${error}`)
     }
@@ -139,3 +152,25 @@ function setDataClassBaseMembers(self, k, v) {
     self._ID = k
     self._Data = v
 }
+
+document.addEventListener('DOMContentLoaded', getServerData)
+navigation.addEventListener('navigate', (event) => {
+    if ((event.navigationType !== 'push' && event.navigationType !== 'traverse') || !event.canIntercept) {
+        return
+    }
+
+    const current_state = navigation.currentEntry.getState()
+    const next_state = event.destination.getState()
+
+    event.intercept({
+        async handler() {
+            const current_page = page_map[current_state.id]
+            const next_page = page_map[next_state.id]
+
+            if (current_page) current_page.remove()
+
+            if (next_page) document.body.appendChild(next_page)
+            else document.body.appendChild(new DexPage())
+        },
+    })
+})

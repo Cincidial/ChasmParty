@@ -177,6 +177,9 @@ class DexPage extends HTMLElement {
                         new TableColumn('Dev Order', 10, (x) => x._Data.ListOrder).sameSortAsElement(),
                     ],
                     50,
+                    (x) => {
+                        pushPage(new MapPage())
+                    },
                 ),
                 Object.values(rx_data.maps),
             ),
