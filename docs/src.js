@@ -309,6 +309,10 @@ class AtlasImg extends HTMLElement {
 }
 customElements.define('party-atlas-img', AtlasImg)
 
+function getAtlasSliceImgData(set_key, slice_id) {
+    return sliced_atlas_data[`${set_key}${PersistedDataHandler.ATLAS_SLICE_DELIMITER}${slice_id}`]
+}
+
 function getAtlasImg(img_data, scale = 1.0, tooltip = '') {
     if (!img_data) return // TODO: Set this up to return the missing icon
 
@@ -330,23 +334,23 @@ function getAtlasImg(img_data, scale = 1.0, tooltip = '') {
 }
 
 function getTypeIcon(id, scale = 0.35) {
-    return id ? getAtlasImg(sliced_atlas_data[`Type_${id}`], scale, pbs_data.types[id]._Data.Name) : undefined
+    return id ? getAtlasImg(getAtlasSliceImgData('Type', id), scale, pbs_data.types[id]._Data.Name) : undefined
 }
 
 function getItemIcon(id, scale = 1.0) {
-    return getAtlasImg(sliced_atlas_data[`Item_${pbs_data.items[id]._Data.SpriteID}`], scale, pbs_data.items[id]._Data.Name)
+    return getAtlasImg(getAtlasSliceImgData('Item', id), scale, pbs_data.items[id]._Data.Name)
 }
 
 function getCategoryIcon(id, scale = 1.0) {
-    return getAtlasImg(sliced_atlas_data[`MoveCategory_${id}`], scale, id)
+    return getAtlasImg(getAtlasSliceImgData('MoveCategory', id), scale, id)
 }
 
 function getPokemonIconImg(id) {
-    return getAtlasImg(sliced_atlas_data[`Icon_${id}`], 1.0, pbs_data.pokemon[id]._Data.Name)
+    return getAtlasImg(getAtlasSliceImgData('Icon', id), 1.0, pbs_data.pokemon[id]._Data.Name)
 }
 
 function getPokemonFrontImg(id, scale = 1.0) {
-    return getAtlasImg(sliced_atlas_data[`Front_${id}`], scale, pbs_data.pokemon[id]._Data.Name)
+    return getAtlasImg(getAtlasSliceImgData('Front', id), scale, pbs_data.pokemon[id]._Data.Name)
 }
 
 class TableColumn {
@@ -783,6 +787,8 @@ class PersistedDataHandler {
     static ATLAS_SLICES_TABLE_KEY = 'AtlasSlices'
     static DATA_VERSION_KEY = 'DataVersion'
 
+    static ATLAS_SLICE_DELIMITER = '_'
+
     static getDbConnection() {
         return new Promise((resolve, reject) => {
             const request = indexedDB.open('ChasmPartyDB')
@@ -815,7 +821,7 @@ class PersistedDataHandler {
                         const img_data = ctx.getImageData(v2.x, v2.y, v1.w, v1.h)
                         const img_bytes = new Uint8ClampedArray(img_data.data)
 
-                        slices[`${k1}_${k2}`] = {
+                        slices[`${k1}${PersistedDataHandler.ATLAS_SLICE_DELIMITER}${k2}`] = {
                             w: v1.w,
                             h: v1.h,
                             img_bytes: img_bytes,
@@ -1123,7 +1129,7 @@ class MapPage extends HTMLElement {
                 const terrain_tag = server_data.RxData.TileStackTerrainTags[rx_map._Data.TilesetId][huffman_key]
                 server_data.RxData.Huffman[huffman_key]
                     .split(',')
-                    .map((x) => sliced_atlas_data[`Tileset_${rx_map._Data.TilesetId}_${x}`])
+                    .map((x) => getAtlasSliceImgData('Tileset', `${rx_map._Data.TilesetId}_${x}`))
                     .filter((x) => x)
                     .forEach((x) => ctx.drawImage(x.img, col * tw, row * th, tw, th))
             }

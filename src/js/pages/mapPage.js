@@ -23,7 +23,7 @@ class MapPage extends HTMLElement {
                 const terrain_tag = server_data.RxData.TileStackTerrainTags[rx_map._Data.TilesetId][huffman_key]
                 server_data.RxData.Huffman[huffman_key]
                     .split(',')
-                    .map((x) => sliced_atlas_data[`Tileset_${rx_map._Data.TilesetId}_${x}`])
+                    .map((x) => getAtlasSliceImgData('Tileset', `${rx_map._Data.TilesetId}_${x}`))
                     .filter((x) => x)
                     .forEach((x) => ctx.drawImage(x.img, col * tw, row * th, tw, th))
             }

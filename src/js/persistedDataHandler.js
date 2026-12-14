@@ -2,6 +2,8 @@ class PersistedDataHandler {
     static ATLAS_SLICES_TABLE_KEY = 'AtlasSlices'
     static DATA_VERSION_KEY = 'DataVersion'
 
+    static ATLAS_SLICE_DELIMITER = '_'
+
     static getDbConnection() {
         return new Promise((resolve, reject) => {
             const request = indexedDB.open('ChasmPartyDB')
@@ -34,7 +36,7 @@ class PersistedDataHandler {
                         const img_data = ctx.getImageData(v2.x, v2.y, v1.w, v1.h)
                         const img_bytes = new Uint8ClampedArray(img_data.data)
 
-                        slices[`${k1}_${k2}`] = {
+                        slices[`${k1}${PersistedDataHandler.ATLAS_SLICE_DELIMITER}${k2}`] = {
                             w: v1.w,
                             h: v1.h,
                             img_bytes: img_bytes,
