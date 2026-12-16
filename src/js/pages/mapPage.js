@@ -19,8 +19,8 @@ class MapPage extends HTMLElement {
 
         this.map_canvas.addEventListener('mousemove', (e) => this.canvasMouseMoveHandler(e))
 
-        this.tw = undefined
-        this.th = undefined
+        this.tw = Object.entries(server_data.Atlas.SpriteAtlas.Tileset)[0][1].w
+        this.th = Object.entries(server_data.Atlas.SpriteAtlas.Tileset)[0][1].h
         this.current_cursor_img_data = null
         this.current_cursor_vec2 = new Vec2(-1, -1)
     }
@@ -29,21 +29,38 @@ class MapPage extends HTMLElement {
         this.rx_map = rx_map
         this.title_h1.textContent = rx_map._Data.Name
 
-        this.tw = server_data.Atlas.SpriteAtlas.Tileset.w
-        this.th = server_data.Atlas.SpriteAtlas.Tileset.h
         this.map_canvas.width = rx_map._Data.Width * this.tw
         this.map_canvas.height = rx_map._Data.Height * this.th
 
         const ctx = this.map_canvas.getContext('2d')
         for (let row = 0; row < rx_map._Data.Height; row++) {
             for (let col = 0; col < rx_map._Data.Width; col++) {
+                const px = col * this.tw
+                const py = row * this.th
                 const huffman_key = rx_map._Data.Tiles[row][col]
                 const terrain_tag = server_data.RxData.TileStackTerrainTags[rx_map._Data.TilesetId][huffman_key]
+                const event = rx_map.event_position_map[rx_map.getPositionalId(new Vec2(col, row))]?.Pages[0] // TODO: Handle all pages?
+
                 server_data.RxData.Huffman[huffman_key]
                     .split(',')
-                    .map((x) => getAtlasSliceImgData('Tileset', `${rx_map._Data.TilesetId}_${x}`))
+                    .map((x) => getTileImgData(rx_map._Data.TilesetId, x))
                     .filter((x) => x)
-                    .forEach((x) => ctx.drawImage(x.img, col * this.tw, row * this.th, this.tw, this.th))
+                    .forEach((x) => ctx.drawImage(x.img, px, py, this.tw, this.th))
+
+                if (event?.Graphic) {
+                    const event_img_data =
+                        event.Graphic.TileId != 0
+                            ? getTileImgData(rx_map._Data.TilesetId, event.Graphic.TileId)
+                            : event.Sprite != ''
+                              ? getOverworldImgData(event.Graphic.Sprite, event.Graphic.Direction)
+                              : null
+                    if (event_img_data) {
+                        console.log(event_img_data)
+                        ctx.drawImage(event_img_data.img, px, py, event_img_data.w, event_img_data.h)
+                    }
+
+                    // TODO: Add highlighting for dev
+                }
             }
         }
 

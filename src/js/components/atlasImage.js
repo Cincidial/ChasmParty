@@ -49,3 +49,11 @@ function getPokemonIconImg(id) {
 function getPokemonFrontImg(id, scale = 1.0) {
     return getAtlasImg(getAtlasSliceImgData('Front', id), scale, pbs_data.pokemon[id]._Data.Name)
 }
+
+function getTileImgData(tilset_id, tile_id) {
+    return getAtlasSliceImgData('Tileset', `${tilset_id}_${tile_id}`)
+}
+
+function getOverworldImgData(id, direction) {
+    return getAtlasSliceImgData('Overworld', `${id}-${direction / 2 - 1}`)
+}

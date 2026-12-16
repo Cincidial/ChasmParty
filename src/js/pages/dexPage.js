@@ -162,7 +162,7 @@ class DexPage extends HTMLElement {
                                 ),
                         ),
                     ],
-                    server_data.Atlas.SpriteAtlas.Type.h * 0.25 + 5,
+                    Object.entries(server_data.Atlas.SpriteAtlas.Type)[0][1].h * 0.25 + 5,
                     () => {},
                 ),
                 Object.values(PbsType.non_pseudo_list),

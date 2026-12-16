@@ -130,6 +130,7 @@ async function getServerData() {
 
         sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
         if (Object.keys(sliced_atlas_data).length === 0) {
+            await PersistedDataHandler.clearSpriteBitmaps()
             await PersistedDataHandler.sliceAndStoreAtlas(data_version, server_data.Atlas.SpriteAtlas)
             sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
         }

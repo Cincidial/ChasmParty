@@ -353,6 +353,14 @@ function getPokemonFrontImg(id, scale = 1.0) {
     return getAtlasImg(getAtlasSliceImgData('Front', id), scale, pbs_data.pokemon[id]._Data.Name)
 }
 
+function getTileImgData(tilset_id, tile_id) {
+    return getAtlasSliceImgData('Tileset', `${tilset_id}_${tile_id}`)
+}
+
+function getOverworldImgData(id, direction) {
+    return getAtlasSliceImgData('Overworld', `${id}-${direction / 2 - 1}`)
+}
+
 class TableColumn {
     constructor(header_element, width_percentage, element_func) {
         this.header_element = header_element // Note - Sortable non-text element are not supported because the header needs to be text when adding the asc/desc icon
@@ -817,15 +825,13 @@ class PersistedDataHandler {
         Object.entries(atlas_meta_data).forEach(([k1, v1]) => {
             if (k1 != 'Artifact') {
                 Object.entries(v1).forEach(([k2, v2]) => {
-                    if (k2 != 'w' && k2 != 'h') {
-                        const img_data = ctx.getImageData(v2.x, v2.y, v1.w, v1.h)
-                        const img_bytes = new Uint8ClampedArray(img_data.data)
+                    const img_data = ctx.getImageData(v2.x, v2.y, v2.w, v2.h)
+                    const img_bytes = new Uint8ClampedArray(img_data.data)
 
-                        slices[`${k1}${PersistedDataHandler.ATLAS_SLICE_DELIMITER}${k2}`] = {
-                            w: v1.w,
-                            h: v1.h,
-                            img_bytes: img_bytes,
-                        }
+                    slices[`${k1}${PersistedDataHandler.ATLAS_SLICE_DELIMITER}${k2}`] = {
+                        w: v2.w,
+                        h: v2.h,
+                        img_bytes: img_bytes,
                     }
                 })
             }
@@ -846,7 +852,7 @@ class PersistedDataHandler {
             tx.onabort = () => reject(tx.error || new Error('Sprite Bitmap Save Transaction Aborted'))
 
             store.clear()
-            store.put(data_version, this.DATA_VERSION_KEY) // TODO: Not sure for multiple atlases to store. They can all be here, but can the same key be put?
+            store.put(data_version, this.DATA_VERSION_KEY)
             Object.entries(slices).forEach(([k, v]) => store.put(v, k))
         })
     }
@@ -900,7 +906,6 @@ class PersistedDataHandler {
         return result
     }
 
-    // Debug helper
     static async clearSpriteBitmaps() {
         const db = await this.getDbConnection()
         return new Promise((resolve, reject) => {
@@ -1094,6 +1099,7 @@ class RxMap {
         this.encounters = []
         this.items = {}
         this.trainers = {}
+        this.event_position_map = Object.fromEntries(this._Data.Events.map((e) => [this.getPositionalId(new Vec2(e.X, e.Y)), e])) // Lookup for events via {x,y} as an ID
     }
 
     postProcessing() {
@@ -1101,6 +1107,14 @@ class RxMap {
         this.to_maps = this._Data.ToMapIds.map((x) => rx_data.maps[x])
 
         this.min_level_cap = Math.min(...this.encounters.map((x) => x.min_level_cap))
+    }
+
+    getPositionalId(vec2) {
+        return vec2.x + vec2.y * this._Data.Width
+    }
+
+    getPositionFromId(id) {
+        return new Vec2(Math.trunc(id % this._Data.Width), Math.trunc(id / this._Data.Width))
     }
 }
 
@@ -1125,8 +1139,8 @@ class MapPage extends HTMLElement {
 
         this.map_canvas.addEventListener('mousemove', (e) => this.canvasMouseMoveHandler(e))
 
-        this.tw = undefined
-        this.th = undefined
+        this.tw = Object.entries(server_data.Atlas.SpriteAtlas.Tileset)[0][1].w
+        this.th = Object.entries(server_data.Atlas.SpriteAtlas.Tileset)[0][1].h
         this.current_cursor_img_data = null
         this.current_cursor_vec2 = new Vec2(-1, -1)
     }
@@ -1135,21 +1149,38 @@ class MapPage extends HTMLElement {
         this.rx_map = rx_map
         this.title_h1.textContent = rx_map._Data.Name
 
-        this.tw = server_data.Atlas.SpriteAtlas.Tileset.w
-        this.th = server_data.Atlas.SpriteAtlas.Tileset.h
         this.map_canvas.width = rx_map._Data.Width * this.tw
         this.map_canvas.height = rx_map._Data.Height * this.th
 
         const ctx = this.map_canvas.getContext('2d')
         for (let row = 0; row < rx_map._Data.Height; row++) {
             for (let col = 0; col < rx_map._Data.Width; col++) {
+                const px = col * this.tw
+                const py = row * this.th
                 const huffman_key = rx_map._Data.Tiles[row][col]
                 const terrain_tag = server_data.RxData.TileStackTerrainTags[rx_map._Data.TilesetId][huffman_key]
+                const event = rx_map.event_position_map[rx_map.getPositionalId(new Vec2(col, row))]?.Pages[0] // TODO: Handle all pages?
+
                 server_data.RxData.Huffman[huffman_key]
                     .split(',')
-                    .map((x) => getAtlasSliceImgData('Tileset', `${rx_map._Data.TilesetId}_${x}`))
+                    .map((x) => getTileImgData(rx_map._Data.TilesetId, x))
                     .filter((x) => x)
-                    .forEach((x) => ctx.drawImage(x.img, col * this.tw, row * this.th, this.tw, this.th))
+                    .forEach((x) => ctx.drawImage(x.img, px, py, this.tw, this.th))
+
+                if (event?.Graphic) {
+                    const event_img_data =
+                        event.Graphic.TileId != 0
+                            ? getTileImgData(rx_map._Data.TilesetId, event.Graphic.TileId)
+                            : event.Sprite != ''
+                              ? getOverworldImgData(event.Graphic.Sprite, event.Graphic.Direction)
+                              : null
+                    if (event_img_data) {
+                        console.log(event_img_data)
+                        ctx.drawImage(event_img_data.img, px, py, event_img_data.w, event_img_data.h)
+                    }
+
+                    // TODO: Add highlighting for dev
+                }
             }
         }
 
@@ -1348,7 +1379,7 @@ class DexPage extends HTMLElement {
                                 ),
                         ),
                     ],
-                    server_data.Atlas.SpriteAtlas.Type.h * 0.25 + 5,
+                    Object.entries(server_data.Atlas.SpriteAtlas.Type)[0][1].h * 0.25 + 5,
                     () => {},
                 ),
                 Object.values(PbsType.non_pseudo_list),
@@ -1618,6 +1649,7 @@ async function getServerData() {
 
         sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
         if (Object.keys(sliced_atlas_data).length === 0) {
+            await PersistedDataHandler.clearSpriteBitmaps()
             await PersistedDataHandler.sliceAndStoreAtlas(data_version, server_data.Atlas.SpriteAtlas)
             sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
         }

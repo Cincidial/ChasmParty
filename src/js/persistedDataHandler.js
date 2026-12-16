@@ -32,15 +32,13 @@ class PersistedDataHandler {
         Object.entries(atlas_meta_data).forEach(([k1, v1]) => {
             if (k1 != 'Artifact') {
                 Object.entries(v1).forEach(([k2, v2]) => {
-                    if (k2 != 'w' && k2 != 'h') {
-                        const img_data = ctx.getImageData(v2.x, v2.y, v1.w, v1.h)
-                        const img_bytes = new Uint8ClampedArray(img_data.data)
+                    const img_data = ctx.getImageData(v2.x, v2.y, v2.w, v2.h)
+                    const img_bytes = new Uint8ClampedArray(img_data.data)
 
-                        slices[`${k1}${PersistedDataHandler.ATLAS_SLICE_DELIMITER}${k2}`] = {
-                            w: v1.w,
-                            h: v1.h,
-                            img_bytes: img_bytes,
-                        }
+                    slices[`${k1}${PersistedDataHandler.ATLAS_SLICE_DELIMITER}${k2}`] = {
+                        w: v2.w,
+                        h: v2.h,
+                        img_bytes: img_bytes,
                     }
                 })
             }
@@ -61,7 +59,7 @@ class PersistedDataHandler {
             tx.onabort = () => reject(tx.error || new Error('Sprite Bitmap Save Transaction Aborted'))
 
             store.clear()
-            store.put(data_version, this.DATA_VERSION_KEY) // TODO: Not sure for multiple atlases to store. They can all be here, but can the same key be put?
+            store.put(data_version, this.DATA_VERSION_KEY)
             Object.entries(slices).forEach(([k, v]) => store.put(v, k))
         })
     }
@@ -115,7 +113,6 @@ class PersistedDataHandler {
         return result
     }
 
-    // Debug helper
     static async clearSpriteBitmaps() {
         const db = await this.getDbConnection()
         return new Promise((resolve, reject) => {
