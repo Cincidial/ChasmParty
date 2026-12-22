@@ -361,6 +361,48 @@ function getOverworldImgData(id, direction) {
     return getAtlasSliceImgData('Overworld', `${id}-${direction / 2 - 1}`)
 }
 
+function highlightImg(ctx, point, dimen) {
+    const new_img_data = ctx.getImageData(point.x, point.y, dimen.x, dimen.y)
+    for (let i = 0; i < new_img_data.data.length; i += 4 /*+4 for RGBA*/) {
+        const r = new_img_data.data[i]
+        const g = new_img_data.data[i + 1]
+        const b = new_img_data.data[i + 2]
+
+        new_img_data.data[i] = Math.min(Math.round(0.593 * r + 0.869 * g + 0.389 * b), 255)
+        new_img_data.data[i + 1] = Math.min(Math.round(0.549 * r + 0.786 * g + 0.368 * b), 255)
+        new_img_data.data[i + 2] = Math.min(Math.round(0.472 * r + 0.634 * g + 0.331 * b), 255)
+    }
+    ctx.putImageData(new_img_data, point.x, point.y)
+}
+
+function redShiftImg(ctx, point, dimen) {
+    const new_img_data = ctx.getImageData(point.x, point.y, dimen.x, dimen.y)
+    for (let i = 0; i < new_img_data.data.length; i += 4 /*+4 for RGBA*/) {
+        const r = new_img_data.data[i]
+        const g = new_img_data.data[i + 1]
+        const b = new_img_data.data[i + 2]
+
+        new_img_data.data[i] = 255
+        new_img_data.data[i + 1] = 0
+        new_img_data.data[i + 2] = 0
+    }
+    ctx.putImageData(new_img_data, point.x, point.y)
+}
+
+function invertImg(ctx, point, dimen) {
+    const new_img_data = ctx.getImageData(point.x, point.y, dimen.x, dimen.y)
+    for (let i = 0; i < new_img_data.data.length; i += 4 /*+4 for RGBA*/) {
+        const r = new_img_data.data[i]
+        const g = new_img_data.data[i + 1]
+        const b = new_img_data.data[i + 2]
+
+        new_img_data.data[i] = 255 - r
+        new_img_data.data[i + 1] = 255 - g
+        new_img_data.data[i + 2] = 255 - b
+    }
+    ctx.putImageData(new_img_data, point.x, point.y)
+}
+
 class TableColumn {
     constructor(header_element, width_percentage, element_func) {
         this.header_element = header_element // Note - Sortable non-text element are not supported because the header needs to be text when adding the asc/desc icon
@@ -1124,6 +1166,10 @@ class Vec2 {
         this.y = y
     }
 
+    divide(other) {
+        return new Vec2(this.x / other.x, this.y / other.y)
+    }
+
     equal(other) {
         return this.x == other.x && this.y == other.y
     }
@@ -1138,21 +1184,45 @@ class MapPage extends HTMLElement {
         this.map_canvas = this.getElementById('map_canvas')
 
         this.map_canvas.addEventListener('mousemove', (e) => this.canvasMouseMoveHandler(e))
+        this.map_canvas.addEventListener('click', (e) => this.canvasClickHandler(e))
 
         this.tw = Object.entries(server_data.Atlas.SpriteAtlas.Tileset)[0][1].w
         this.th = Object.entries(server_data.Atlas.SpriteAtlas.Tileset)[0][1].h
+        this.dimen = new Vec2(this.tw, this.th)
         this.current_cursor_img_data = null
         this.current_cursor_vec2 = new Vec2(-1, -1)
     }
 
     setup(rx_map) {
+        const ctx = this.map_canvas.getContext('2d')
         this.rx_map = rx_map
         this.title_h1.textContent = rx_map._Data.Name
-
         this.map_canvas.width = rx_map._Data.Width * this.tw
         this.map_canvas.height = rx_map._Data.Height * this.th
 
-        const ctx = this.map_canvas.getContext('2d')
+        // Draw the tiles first
+        for (let row = 0; row < rx_map._Data.Height; row++) {
+            for (let col = 0; col < rx_map._Data.Width; col++) {
+                const px = col * this.tw
+                const py = row * this.th
+                const ppoint = new Vec2(px, py)
+                const huffman_key = rx_map._Data.Tiles[row][col]
+                const event = rx_map.event_position_map[rx_map.getPositionalId(new Vec2(col, row))]
+
+                server_data.RxData.Huffman[huffman_key]
+                    .split(',')
+                    .map((x) => getTileImgData(rx_map._Data.TilesetId, x))
+                    .filter((x) => x)
+                    .forEach((x) => ctx.drawImage(x.img, px, py, this.tw, this.th))
+
+                if (event && !event.Known) {
+                    if (event.Unknown.length > 0) redShiftImg(ctx, ppoint, this.dimen)
+                    else invertImg(ctx, ppoint, this.dimen)
+                }
+            }
+        }
+
+        // Next draw event graphics so they don't get drawn over by tiles
         for (let row = 0; row < rx_map._Data.Height; row++) {
             for (let col = 0; col < rx_map._Data.Width; col++) {
                 const px = col * this.tw
@@ -1160,12 +1230,6 @@ class MapPage extends HTMLElement {
                 const huffman_key = rx_map._Data.Tiles[row][col]
                 const terrain_tag = server_data.RxData.TileStackTerrainTags[rx_map._Data.TilesetId][huffman_key]
                 const event = rx_map.event_position_map[rx_map.getPositionalId(new Vec2(col, row))]?.Pages[0] // TODO: Handle all pages?
-
-                server_data.RxData.Huffman[huffman_key]
-                    .split(',')
-                    .map((x) => getTileImgData(rx_map._Data.TilesetId, x))
-                    .filter((x) => x)
-                    .forEach((x) => ctx.drawImage(x.img, px, py, this.tw, this.th))
 
                 if (event?.Graphic) {
                     const event_img_data =
@@ -1175,11 +1239,10 @@ class MapPage extends HTMLElement {
                               ? getOverworldImgData(event.Graphic.Sprite, event.Graphic.Direction)
                               : null
                     if (event_img_data) {
-                        console.log(event_img_data)
-                        ctx.drawImage(event_img_data.img, px, py, event_img_data.w, event_img_data.h)
+                        const draw_x_offset = event_img_data.w > this.tw ? -this.tw / 2 : 0
+                        const draw_y_offset = event_img_data.h > this.th ? -this.th : 0
+                        ctx.drawImage(event_img_data.img, px + draw_x_offset, py + draw_y_offset, event_img_data.w, event_img_data.h)
                     }
-
-                    // TODO: Add highlighting for dev
                 }
             }
         }
@@ -1189,7 +1252,7 @@ class MapPage extends HTMLElement {
 
     canvasMouseMoveHandler(e) {
         const ctx = this.map_canvas.getContext('2d')
-        const point = new Vec2(e.offsetX - (e.offsetX % this.tw), e.offsetY - (e.offsetY % this.th))
+        const point = this.getMousePointOnCanvas(e)
 
         if (!this.current_cursor_vec2.equal(point)) {
             if (this.current_cursor_img_data != null) {
@@ -1198,19 +1261,18 @@ class MapPage extends HTMLElement {
 
             this.current_cursor_img_data = ctx.getImageData(point.x, point.y, this.tw, this.th)
             this.current_cursor_vec2 = point
-
-            const new_img_data = ctx.getImageData(point.x, point.y, this.tw, this.th)
-            for (let i = 0; i < new_img_data.data.length; i += 4 /*+4 for RGBA*/) {
-                const r = new_img_data.data[i]
-                const g = new_img_data.data[i + 1]
-                const b = new_img_data.data[i + 2]
-
-                new_img_data.data[i] = Math.min(Math.round(0.593 * r + 0.869 * g + 0.389 * b), 255)
-                new_img_data.data[i + 1] = Math.min(Math.round(0.549 * r + 0.786 * g + 0.368 * b), 255)
-                new_img_data.data[i + 2] = Math.min(Math.round(0.472 * r + 0.634 * g + 0.331 * b), 255)
-            }
-            ctx.putImageData(new_img_data, point.x, point.y)
+            invertImg(ctx, point, this.dimen)
         }
+    }
+
+    canvasClickHandler(e) {
+        const point = this.getMousePointOnCanvas(e).divide(this.dimen)
+        const event = this.rx_map.event_position_map[this.rx_map.getPositionalId(point)]
+        console.log(event)
+    }
+
+    getMousePointOnCanvas(e) {
+        return new Vec2(e.offsetX - (e.offsetX % this.tw), e.offsetY - (e.offsetY % this.th))
     }
 }
 customElements.define('party-map-page', MapPage)

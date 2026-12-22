@@ -57,3 +57,45 @@ function getTileImgData(tilset_id, tile_id) {
 function getOverworldImgData(id, direction) {
     return getAtlasSliceImgData('Overworld', `${id}-${direction / 2 - 1}`)
 }
+
+function highlightImg(ctx, point, dimen) {
+    const new_img_data = ctx.getImageData(point.x, point.y, dimen.x, dimen.y)
+    for (let i = 0; i < new_img_data.data.length; i += 4 /*+4 for RGBA*/) {
+        const r = new_img_data.data[i]
+        const g = new_img_data.data[i + 1]
+        const b = new_img_data.data[i + 2]
+
+        new_img_data.data[i] = Math.min(Math.round(0.593 * r + 0.869 * g + 0.389 * b), 255)
+        new_img_data.data[i + 1] = Math.min(Math.round(0.549 * r + 0.786 * g + 0.368 * b), 255)
+        new_img_data.data[i + 2] = Math.min(Math.round(0.472 * r + 0.634 * g + 0.331 * b), 255)
+    }
+    ctx.putImageData(new_img_data, point.x, point.y)
+}
+
+function redShiftImg(ctx, point, dimen) {
+    const new_img_data = ctx.getImageData(point.x, point.y, dimen.x, dimen.y)
+    for (let i = 0; i < new_img_data.data.length; i += 4 /*+4 for RGBA*/) {
+        const r = new_img_data.data[i]
+        const g = new_img_data.data[i + 1]
+        const b = new_img_data.data[i + 2]
+
+        new_img_data.data[i] = 255
+        new_img_data.data[i + 1] = 0
+        new_img_data.data[i + 2] = 0
+    }
+    ctx.putImageData(new_img_data, point.x, point.y)
+}
+
+function invertImg(ctx, point, dimen) {
+    const new_img_data = ctx.getImageData(point.x, point.y, dimen.x, dimen.y)
+    for (let i = 0; i < new_img_data.data.length; i += 4 /*+4 for RGBA*/) {
+        const r = new_img_data.data[i]
+        const g = new_img_data.data[i + 1]
+        const b = new_img_data.data[i + 2]
+
+        new_img_data.data[i] = 255 - r
+        new_img_data.data[i + 1] = 255 - g
+        new_img_data.data[i + 2] = 255 - b
+    }
+    ctx.putImageData(new_img_data, point.x, point.y)
+}
