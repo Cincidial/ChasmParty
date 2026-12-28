@@ -1140,6 +1140,16 @@ class RxMap {
         this.to_maps = []
         this.encounters = []
         this.items = this._Data.Events.filter((e) => e.Known?.Type == 'Item')
+        this.trades = this._Data.Events.filter((e) => e.Known?.Type == 'PokemonTrade')
+        this.pokemon = this._Data.Events.filter((e) => e.Known?.Type == 'Pokemon')
+        this.exp = this._Data.Events.filter((e) => e.Known?.Type == 'Exp')
+        this.rocks = this._Data.Events.filter((e) => e.Known?.Type == 'DynamiteRock')
+        this.doubles = this._Data.Events.filter((e) => e.Known?.Type == 'Doubles')
+        this.singles = this._Data.Events.filter((e) => e.Known?.Type == 'Singles')
+        this.map_changes = this._Data.Events.filter((e) => e.Known?.Type == 'MapChange')
+        this.avatars = this._Data.Events.filter((e) => e.Known?.Type == 'Avatar')
+        this.tutors = this._Data.Events.filter((e) => e.Known?.Type == 'Tutor')
+        this.shops = this._Data.Events.filter((e) => e.Known?.Type == 'Shop')
         this.trainers = {}
         this.event_position_map = Object.fromEntries(this._Data.Events.map((e) => [this.getPositionalId(new Vec2(e.X, e.Y)), e])) // Lookup for events via {x,y} as an ID
     }
@@ -1721,7 +1731,7 @@ async function getServerData() {
 
         console.log(
             Object.values(rx_data.maps)
-                .flatMap((x) => x._Data.Events.map((y) => ({ Map: x._Data.Name, Event: y })))
+                .flatMap((x) => x._Data.Events.map((y) => ({ Map: x._Data.Name, MapId: x._ID, Event: y })))
                 .filter((x) => !x.Event.Known)
                 .sort((a, b) => a.Name > b.Name),
         )
