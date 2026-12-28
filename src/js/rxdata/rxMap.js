@@ -4,7 +4,7 @@ class RxMap {
         this.from_map = undefined
         this.to_maps = []
         this.encounters = []
-        this.items = {}
+        this.items = this._Data.Events.filter((e) => e.Known?.Type == 'Item')
         this.trainers = {}
         this.event_position_map = Object.fromEntries(this._Data.Events.map((e) => [this.getPositionalId(new Vec2(e.X, e.Y)), e])) // Lookup for events via {x,y} as an ID
     }
@@ -12,7 +12,6 @@ class RxMap {
     postProcessing() {
         this.from_map = rx_data.maps[this._Data.FromMapId]
         this.to_maps = this._Data.ToMapIds.map((x) => rx_data.maps[x])
-
         this.min_level_cap = Math.min(...this.encounters.map((x) => x.min_level_cap))
     }
 

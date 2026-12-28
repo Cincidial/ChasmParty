@@ -1139,7 +1139,7 @@ class RxMap {
         this.from_map = undefined
         this.to_maps = []
         this.encounters = []
-        this.items = {}
+        this.items = this._Data.Events.filter((e) => e.Known?.Type == 'Item')
         this.trainers = {}
         this.event_position_map = Object.fromEntries(this._Data.Events.map((e) => [this.getPositionalId(new Vec2(e.X, e.Y)), e])) // Lookup for events via {x,y} as an ID
     }
@@ -1147,7 +1147,6 @@ class RxMap {
     postProcessing() {
         this.from_map = rx_data.maps[this._Data.FromMapId]
         this.to_maps = this._Data.ToMapIds.map((x) => rx_data.maps[x])
-
         this.min_level_cap = Math.min(...this.encounters.map((x) => x.min_level_cap))
     }
 
@@ -1229,14 +1228,15 @@ class MapPage extends HTMLElement {
                 const py = row * this.th
                 const huffman_key = rx_map._Data.Tiles[row][col]
                 const terrain_tag = server_data.RxData.TileStackTerrainTags[rx_map._Data.TilesetId][huffman_key]
-                const event = rx_map.event_position_map[rx_map.getPositionalId(new Vec2(col, row))]?.Pages[0] // TODO: Handle all pages?
+                const event = rx_map.event_position_map[rx_map.getPositionalId(new Vec2(col, row))]
+                const graphic = event?.Graphic ?? event?.Pages[0]?.Graphic
 
-                if (event?.Graphic) {
+                if (graphic) {
                     const event_img_data =
-                        event.Graphic.TileId != 0
-                            ? getTileImgData(rx_map._Data.TilesetId, event.Graphic.TileId)
-                            : event.Sprite != ''
-                              ? getOverworldImgData(event.Graphic.Sprite, event.Graphic.Direction)
+                        graphic.TileId != 0
+                            ? getTileImgData(rx_map._Data.TilesetId, graphic.TileId)
+                            : graphic.Sprite != ''
+                              ? getOverworldImgData(graphic.Sprite, graphic.Direction)
                               : null
                     if (event_img_data) {
                         const draw_x_offset = event_img_data.w > this.tw ? -this.tw / 2 : 0
@@ -1458,7 +1458,7 @@ class DexPage extends HTMLElement {
                     50,
                     (x) => pushPage(new MapPage().setup(x)),
                 ),
-                Object.values(rx_data.maps),
+                Object.values(rx_data.maps).sort((a, b) => a._Data.ListOrder > b._Data.ListOrder),
             ),
             new TargetData(
                 this,
@@ -1718,6 +1718,13 @@ async function getServerData() {
 
         loading_splash.remove()
         pushPage(new DexPage())
+
+        console.log(
+            Object.values(rx_data.maps)
+                .flatMap((x) => x._Data.Events.map((y) => ({ Map: x._Data.Name, Event: y })))
+                .filter((x) => !x.Event.Known)
+                .sort((a, b) => a.Name > b.Name),
+        )
     } catch (error) {
         console.log(`Data load error: ${error}`)
     }

@@ -179,7 +179,7 @@ class DexPage extends HTMLElement {
                     50,
                     (x) => pushPage(new MapPage().setup(x)),
                 ),
-                Object.values(rx_data.maps),
+                Object.values(rx_data.maps).sort((a, b) => a._Data.ListOrder > b._Data.ListOrder),
             ),
             new TargetData(
                 this,

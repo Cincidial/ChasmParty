@@ -67,14 +67,15 @@ class MapPage extends HTMLElement {
                 const py = row * this.th
                 const huffman_key = rx_map._Data.Tiles[row][col]
                 const terrain_tag = server_data.RxData.TileStackTerrainTags[rx_map._Data.TilesetId][huffman_key]
-                const event = rx_map.event_position_map[rx_map.getPositionalId(new Vec2(col, row))]?.Pages[0] // TODO: Handle all pages?
+                const event = rx_map.event_position_map[rx_map.getPositionalId(new Vec2(col, row))]
+                const graphic = event?.Graphic ?? event?.Pages[0]?.Graphic
 
-                if (event?.Graphic) {
+                if (graphic) {
                     const event_img_data =
-                        event.Graphic.TileId != 0
-                            ? getTileImgData(rx_map._Data.TilesetId, event.Graphic.TileId)
-                            : event.Sprite != ''
-                              ? getOverworldImgData(event.Graphic.Sprite, event.Graphic.Direction)
+                        graphic.TileId != 0
+                            ? getTileImgData(rx_map._Data.TilesetId, graphic.TileId)
+                            : graphic.Sprite != ''
+                              ? getOverworldImgData(graphic.Sprite, graphic.Direction)
                               : null
                     if (event_img_data) {
                         const draw_x_offset = event_img_data.w > this.tw ? -this.tw / 2 : 0

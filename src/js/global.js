@@ -137,6 +137,13 @@ async function getServerData() {
 
         loading_splash.remove()
         pushPage(new DexPage())
+
+        console.log(
+            Object.values(rx_data.maps)
+                .flatMap((x) => x._Data.Events.map((y) => ({ Map: x._Data.Name, Event: y })))
+                .filter((x) => !x.Event.Known)
+                .sort((a, b) => a.Name > b.Name),
+        )
     } catch (error) {
         console.log(`Data load error: ${error}`)
     }
