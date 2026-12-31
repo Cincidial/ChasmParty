@@ -56,11 +56,13 @@ class Table extends HTMLElement {
         this.render()
     }
 
-    setup(table_column_list, row_height, row_onclick_func) {
+    setup(table_column_list, row_height, row_onclick_func, width = null) {
         this.table_column_list = table_column_list
         this.row_height = row_height
         this.row_onclick_func = row_onclick_func
         this.sort_descending = false
+        this.table.style.width = width ?? '95vw'
+        this.table.style.maxWidth = this.table.style.width
 
         const header_row = this.thead.insertRow()
         header_row.replaceChildren(

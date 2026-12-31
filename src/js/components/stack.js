@@ -1,12 +1,17 @@
-class VerticalStack extends HTMLElement {
+class Stack extends HTMLElement {
     constructor() {
         super()
-        setupElement(this, 'party-vertical-stack-template')
+        setupElement(this, 'party-stack-template')
 
         this.container = this.getElementById('container')
     }
 
-    setup(list) {
+    hort(list) {
+        this.container.style.flexDirection = 'row'
+        return this.vert(list)
+    }
+
+    vert(list) {
         this.container.replaceChildren(
             ...list.map((x) => {
                 if (x instanceof HTMLElement) return x
@@ -19,4 +24,4 @@ class VerticalStack extends HTMLElement {
         return this
     }
 }
-customElements.define('party-vertical-stack', VerticalStack)
+customElements.define('party-stack', Stack)

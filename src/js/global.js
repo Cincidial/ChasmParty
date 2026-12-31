@@ -79,6 +79,15 @@ async function getServerData() {
     async function handleData() {
         const response = await fetch('data.json')
         server_data = await response.json()
+        const data_version = server_data.Atlas.SpriteAtlas.Artifact
+
+        // Slice and store the atlas
+        sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
+        if (Object.keys(sliced_atlas_data).length === 0) {
+            await PersistedDataHandler.clearSpriteBitmaps()
+            await PersistedDataHandler.sliceAndStoreAtlas(data_version, server_data.Atlas.SpriteAtlas)
+            sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
+        }
 
         // Build all the PBS data classes
         pbs_data.generations = [...new Set(Object.values(server_data.PBS.Pokemon).map((x) => x.Generation))].filter((x) => x).sort()
@@ -126,15 +135,6 @@ async function getServerData() {
 
     try {
         await handleData()
-        const data_version = server_data.DataVersion
-
-        sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
-        if (Object.keys(sliced_atlas_data).length === 0) {
-            await PersistedDataHandler.clearSpriteBitmaps()
-            await PersistedDataHandler.sliceAndStoreAtlas(data_version, server_data.Atlas.SpriteAtlas)
-            sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
-        }
-
         loading_splash.remove()
         pushPage(new DexPage())
 
@@ -147,6 +147,17 @@ async function getServerData() {
     } catch (error) {
         console.log(`Data load error: ${error}`)
     }
+}
+
+function arrayUnique(arr, predicate) {
+    const set = new Set()
+    return arr.filter((item) => {
+        const key = predicate(item)
+        if (set.has(key)) return false
+
+        set.add(key)
+        return true
+    })
 }
 
 function boolCheckDisplay(value) {

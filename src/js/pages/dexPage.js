@@ -63,12 +63,12 @@ class DexPage extends HTMLElement {
                 'filter_show_pokemon',
                 new Table().setup(
                     [
-                        new TableColumn('Dex #', 13, (x) => new VerticalStack().setup([x.dex_num, x._Data.Name])).setSortValueFunc((x) => x.dex_num),
+                        new TableColumn('Dex #', 13, (x) => new Stack().vert([x.dex_num, x._Data.Name])).setSortValueFunc((x) => x.dex_num),
                         new TableColumn('', 10, (x) => x.icon),
                         new TableColumn('Type 1', 7, (x) => getTypeIcon(x.type1._ID)).setSortValueFunc((x) => x.type1._ID),
                         new TableColumn('Type 2', 7, (x) => getTypeIcon(x.type2?._ID)).setSortValueFunc((x) => x.type2?._ID ?? '_'),
-                        new TableColumn('Abilities', 15, (x) => new VerticalStack().setup(x.abilities.map((y) => y.capsule_element))),
-                        new TableColumn('Tribes', 15, (x) => new VerticalStack().setup(x.tribes.map((x) => x.capsule_element))),
+                        new TableColumn('Abilities', 15, (x) => new Stack().vert(x.abilities.map((y) => y.capsule_element))),
+                        new TableColumn('Tribes', 15, (x) => new Stack().vert(x.tribes.map((x) => x.capsule_element))),
                         new TableColumn('HP', 9, (x) => x._Data.BaseStats.HP).sameSortAsElement(),
                         new TableColumn('Atk', 9, (x) => x._Data.BaseStats.Atk).sameSortAsElement(),
                         new TableColumn('Def', 9, (x) => x._Data.BaseStats.Def).sameSortAsElement(),
@@ -154,7 +154,7 @@ class DexPage extends HTMLElement {
                 'filter_show_types',
                 new Table().setup(
                     [
-                        new TableColumn(new VerticalStack().setup(['Def →', 'Atk ↓']), 5, (x) => getTypeIcon(x._ID, 0.25)),
+                        new TableColumn(new Stack().vert(['Def →', 'Atk ↓']), 5, (x) => getTypeIcon(x._ID, 0.25)),
                         ...PbsType.non_pseudo_list.map(
                             (def) =>
                                 new TableColumn(getTypeIcon(def._ID, 0.25), 5, (atk, td) =>
@@ -187,7 +187,7 @@ class DexPage extends HTMLElement {
                 new Table().setup(
                     [
                         new TableColumn('Pokémon', 10, (x) =>
-                            new VerticalStack().setup([getPokemonIconImg(x.pokemon._ID), x.pokemon._Data.Name]),
+                            new Stack().vert([getPokemonIconImg(x.pokemon._ID), x.pokemon._Data.Name]),
                         ).setSortValueFunc((x) => x.pokemon._Data.Name),
                         new TableColumn('Location', 10, (x) => x.map._Data.Name).sameSortAsElement(),
                         new TableColumn('Spot', 10, (x) => x.display_zone).sameSortAsElement(),

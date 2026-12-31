@@ -201,29 +201,6 @@ class FilterFormPokemon extends HTMLElement {
 }
 customElements.define('party-filter-form-pokemon', FilterFormPokemon)
 
-class VerticalStack extends HTMLElement {
-    constructor() {
-        super()
-        setupElement(this, 'party-vertical-stack-template')
-
-        this.container = this.getElementById('container')
-    }
-
-    setup(list) {
-        this.container.replaceChildren(
-            ...list.map((x) => {
-                if (x instanceof HTMLElement) return x
-
-                const div = document.createElement('div')
-                div.innerHTML = x
-                return div
-            }),
-        )
-        return this
-    }
-}
-customElements.define('party-vertical-stack', VerticalStack)
-
 class TypeChartCell extends HTMLElement {
     constructor() {
         super()
@@ -285,21 +262,33 @@ class FilterGroupDisplay extends HTMLElement {
 }
 customElements.define('party-filter-group-display', FilterGroupDisplay)
 
-function setupElement(element, templateId) {
-    const template = document.getElementById(templateId).content
-    const node = document.importNode(template, true)
+class Stack extends HTMLElement {
+    constructor() {
+        super()
+        setupElement(this, 'party-stack-template')
 
-    const shadow_link = document.createElement('link')
-    shadow_link.rel = 'stylesheet'
-    shadow_link.type = 'text/css'
-    shadow_link.href = 'style.css'
+        this.container = this.getElementById('container')
+    }
 
-    element.root = element.attachShadow({ mode: 'open' })
-    element.root.appendChild(shadow_link)
-    element.root.appendChild(node)
+    hort(list) {
+        this.container.style.flexDirection = 'row'
+        return this.vert(list)
+    }
 
-    element.getElementById = (id) => element.root.getElementById(id)
+    vert(list) {
+        this.container.replaceChildren(
+            ...list.map((x) => {
+                if (x instanceof HTMLElement) return x
+
+                const div = document.createElement('div')
+                div.innerHTML = x
+                return div
+            }),
+        )
+        return this
+    }
 }
+customElements.define('party-stack', Stack)
 
 class AtlasImg extends HTMLElement {
     constructor() {
@@ -313,44 +302,50 @@ function getAtlasSliceImgData(set_key, slice_id) {
     return sliced_atlas_data[`${set_key}${PersistedDataHandler.ATLAS_SLICE_DELIMITER}${slice_id}`]
 }
 
-function getAtlasImg(img_data, scale = 1.0, tooltip = '') {
+function getAtlasImg(img_data, scale = new Vec2(1.0, 1.0), tooltip = '', hue = 0) {
     if (!img_data) return // TODO: Set this up to return the missing icon
 
     const element = new AtlasImg()
     const img = element.getElementById('img')
 
-    img.width = Math.ceil(img_data.w * scale)
-    img.height = Math.ceil(img_data.h * scale)
+    img.width = Math.ceil(img_data.w * scale.x)
+    img.height = Math.ceil(img_data.h * scale.y)
     img.title = tooltip
 
     element.style.width = `${img.width}px`
     element.style.height = `${img.height}px`
 
     const ctx = img.getContext('2d')
-    ctx.scale(scale, scale)
+    ctx.scale(scale.x, scale.y)
+    if (hue != 0) {
+        ctx.filter = `hue-rotate(${hue}deg)`
+    }
     ctx.drawImage(img_data.img, 0, 0)
 
     return element
 }
 
 function getTypeIcon(id, scale = 0.35) {
-    return id ? getAtlasImg(getAtlasSliceImgData('Type', id), scale, pbs_data.types[id]._Data.Name) : undefined
+    return id ? getAtlasImg(getAtlasSliceImgData('Type', id), new Vec2(scale, scale), pbs_data.types[id]._Data.Name) : undefined
 }
 
-function getItemIcon(id, scale = 1.0) {
-    return getAtlasImg(getAtlasSliceImgData('Item', id), scale, pbs_data.items[id]._Data.Name)
+function getItemIcon(id, desired_size_vec2 = null) {
+    const img_data = getAtlasSliceImgData('Item', pbs_data.items[id]._Data.SpriteID)
+    const scale = desired_size_vec2 ? desired_size_vec2.divide(new Vec2(img_data.w, img_data.h)) : new Vec2(1.0, 1.0)
+
+    return getAtlasImg(img_data, scale, pbs_data.items[id]._Data.Name)
 }
 
 function getCategoryIcon(id, scale = 1.0) {
-    return getAtlasImg(getAtlasSliceImgData('MoveCategory', id), scale, id)
+    return getAtlasImg(getAtlasSliceImgData('MoveCategory', id), new Vec2(scale, scale), id)
 }
 
 function getPokemonIconImg(id) {
-    return getAtlasImg(getAtlasSliceImgData('Icon', id), 1.0, pbs_data.pokemon[id]._Data.Name)
+    return getAtlasImg(getAtlasSliceImgData('Icon', id), new Vec2(1.0, 1.0), pbs_data.pokemon[id]._Data.Name)
 }
 
 function getPokemonFrontImg(id, scale = 1.0) {
-    return getAtlasImg(getAtlasSliceImgData('Front', id), scale, pbs_data.pokemon[id]._Data.Name)
+    return getAtlasImg(getAtlasSliceImgData('Front', id), new Vec2(scale, scale), pbs_data.pokemon[id]._Data.Name)
 }
 
 function getTileImgData(tilset_id, tile_id) {
@@ -359,6 +354,18 @@ function getTileImgData(tilset_id, tile_id) {
 
 function getOverworldImgData(id, direction) {
     return getAtlasSliceImgData('Overworld', `${id}-${direction / 2 - 1}`)
+}
+
+function getEventImg(map, event, desired_size_vec2) {
+    if (!event.Graphic) return undefined
+
+    const img_data = event.Graphic.Sprite
+        ? getOverworldImgData(event.Graphic.Sprite, event.Graphic.Direction)
+        : getTileImgData(map._Data.TilesetId, event.Graphic.TileId)
+    if (!img_data) return undefined
+
+    const scale = desired_size_vec2.divide(new Vec2(img_data.w, img_data.h))
+    return getAtlasImg(img_data, scale, '', event.Graphic.Hue)
 }
 
 function highlightImg(ctx, point, dimen) {
@@ -461,11 +468,13 @@ class Table extends HTMLElement {
         this.render()
     }
 
-    setup(table_column_list, row_height, row_onclick_func) {
+    setup(table_column_list, row_height, row_onclick_func, width = null) {
         this.table_column_list = table_column_list
         this.row_height = row_height
         this.row_onclick_func = row_onclick_func
         this.sort_descending = false
+        this.table.style.width = width ?? '95vw'
+        this.table.style.maxWidth = this.table.style.width
 
         const header_row = this.thead.insertRow()
         header_row.replaceChildren(
@@ -1133,12 +1142,36 @@ class FilterConfig {
     }
 }
 
+function setupElement(element, templateId) {
+    const template = document.getElementById(templateId).content
+    const node = document.importNode(template, true)
+
+    const shadow_link = document.createElement('link')
+    shadow_link.rel = 'stylesheet'
+    shadow_link.type = 'text/css'
+    shadow_link.href = 'style.css'
+
+    element.root = element.attachShadow({ mode: 'open' })
+    element.root.appendChild(shadow_link)
+    element.root.appendChild(node)
+
+    element.getElementById = (id) => element.root.getElementById(id)
+}
+
+class RxMapEventTableData {
+    constructor(display_type, pos_ids, info_element) {
+        this.display_type = display_type
+        this.pos_ids = pos_ids
+        this.info_element = info_element
+    }
+}
+
 class RxMap {
     constructor(k, v) {
         setDataClassBaseMembers(this, k, v)
-        this.from_map = undefined
-        this.to_maps = []
-        this.encounters = []
+        this.encounters = [] // This is populated as the PBSEncouters are processed
+        this.event_position_map = Object.fromEntries(this._Data.Events.map((e) => [this.getPositionalId(new Vec2(e.X, e.Y)), e])) // Lookup for events via {x,y} as an ID
+        this.event_table_data = []
         this.items = this._Data.Events.filter((e) => e.Known?.Type == 'Item')
         this.trades = this._Data.Events.filter((e) => e.Known?.Type == 'PokemonTrade')
         this.pokemon = this._Data.Events.filter((e) => e.Known?.Type == 'Pokemon')
@@ -1146,22 +1179,91 @@ class RxMap {
         this.rocks = this._Data.Events.filter((e) => e.Known?.Type == 'DynamiteRock')
         this.doubles = this._Data.Events.filter((e) => e.Known?.Type == 'Doubles')
         this.singles = this._Data.Events.filter((e) => e.Known?.Type == 'Singles')
-        this.map_changes = this._Data.Events.filter((e) => e.Known?.Type == 'MapChange')
+        this.transitions = this._Data.Events.filter((e) => e.Known?.Type == 'MapChange')
         this.avatars = this._Data.Events.filter((e) => e.Known?.Type == 'Avatar')
         this.tutors = this._Data.Events.filter((e) => e.Known?.Type == 'Tutor')
         this.shops = this._Data.Events.filter((e) => e.Known?.Type == 'Shop')
-        this.trainers = {}
-        this.event_position_map = Object.fromEntries(this._Data.Events.map((e) => [this.getPositionalId(new Vec2(e.X, e.Y)), e])) // Lookup for events via {x,y} as an ID
     }
 
     postProcessing() {
-        this.from_map = rx_data.maps[this._Data.FromMapId]
-        this.to_maps = this._Data.ToMapIds.map((x) => rx_data.maps[x])
+        const table_img_size_vec2 = new Vec2(32, 32)
+
         this.min_level_cap = Math.min(...this.encounters.map((x) => x.min_level_cap))
+        for (let row = 0; row < this._Data.Height; row++) {
+            for (let col = 0; col < this._Data.Width; col++) {
+                const huffman_key = this._Data.Tiles[row][col]
+                const terrain_tag = server_data.RxData.TileStackTerrainTags[this._Data.TilesetId][huffman_key]
+                const terrain_name = server_data.Constants.EncounterTileTerrainMap[terrain_tag]
+
+                if (terrain_name && this.encounters.includes((x) => x.zone == terrain_name)) {
+                    const pos_id = this.getPositionalId(new Vec2(col, row))
+                    this.event_position_map[pos_id] ??= {
+                        X: col,
+                        Y: row,
+                        Name: 'ZoneEncounter',
+                        Pages: [],
+                        Known: { Type: 'ZoneEncounter', Zone: terrain_name },
+                    }
+                }
+            }
+        }
+
+        this.event_table_data.push(
+            ...this.items.flatMap((x) =>
+                x.Known.Keys.map(
+                    (y) =>
+                        new RxMapEventTableData(
+                            'Item',
+                            [this.getPositionalIdFromEvent(x)],
+                            new Stack().hort([
+                                `Get [${x.Known.Count}] ${pbs_data.items[y]._Data.Name}`,
+                                getItemIcon(y, table_img_size_vec2),
+                                'from',
+                                getEventImg(this, x, table_img_size_vec2),
+                            ]),
+                        ),
+                ),
+            ),
+        )
+        this.event_table_data.push(
+            ...arrayUnique(
+                this.transitions.map(
+                    (x) =>
+                        new RxMapEventTableData(
+                            'Location',
+                            [this.getPositionalIdFromEvent(x)],
+                            `Travel to: ${rx_data.maps[x.Known.DestId]._Data.Name}`,
+                        ),
+                ),
+                (x) => x.info_element,
+            ),
+        )
+        if (this.rocks.length > 0) {
+            this.event_table_data.push(
+                new RxMapEventTableData(
+                    'Dynamite Rock',
+                    this.rocks.map((x) => this.getPositionalIdFromEvent(x)),
+                    new Stack().hort([`There are a total of [${this.rocks.length}]`, getEventImg(this, this.rocks[0], table_img_size_vec2)]),
+                ),
+            )
+        }
+        if (this.exp.length > 0) {
+            this.event_table_data.push(
+                new RxMapEventTableData(
+                    'Exp Rock',
+                    this.exp.map((x) => this.getPositionalIdFromEvent(x)),
+                    new Stack().hort([`There are a total of [${this.exp.length}]`, getEventImg(this, this.exp[0], table_img_size_vec2)]),
+                ),
+            )
+        }
     }
 
     getPositionalId(vec2) {
         return vec2.x + vec2.y * this._Data.Width
+    }
+
+    getPositionalIdFromEvent(event) {
+        return this.getPositionalId(new Vec2(event.X, event.Y))
     }
 
     getPositionFromId(id) {
@@ -1169,37 +1271,49 @@ class RxMap {
     }
 }
 
-class Vec2 {
-    constructor(x, y) {
-        this.x = x
-        this.y = y
-    }
-
-    divide(other) {
-        return new Vec2(this.x / other.x, this.y / other.y)
-    }
-
-    equal(other) {
-        return this.x == other.x && this.y == other.y
-    }
-}
-
 class MapPage extends HTMLElement {
+    MAP_KEY_SCROLL_SPEED = 35
+
     constructor() {
         super()
         setupElement(this, 'party-map-page-template')
 
         this.title_h1 = this.getElementById('title_h1')
+        this.map_scroll = this.getElementById('map_scroll')
         this.map_canvas = this.getElementById('map_canvas')
+        this.map_data_container = this.getElementById('map_data_container')
 
-        this.map_canvas.addEventListener('mousemove', (e) => this.canvasMouseMoveHandler(e))
-        this.map_canvas.addEventListener('click', (e) => this.canvasClickHandler(e))
+        this.map_scroll.addEventListener('pointerdown', (e) => this.canvasScrollPointerDown(e))
+        this.map_scroll.addEventListener('pointermove', (e) => this.canvasScrollPointerMove(e))
+        this.map_scroll.addEventListener('pointerup', (e) => this.stopDrag(e))
+        this.map_scroll.addEventListener('pointercancel', (e) => this.stopDrag(e))
+        this.map_canvas.addEventListener('pointermove', (e) => this.canvasPointerMoveHandler(e))
 
         this.tw = Object.entries(server_data.Atlas.SpriteAtlas.Tileset)[0][1].w
         this.th = Object.entries(server_data.Atlas.SpriteAtlas.Tileset)[0][1].h
         this.dimen = new Vec2(this.tw, this.th)
         this.current_cursor_img_data = null
         this.current_cursor_vec2 = new Vec2(-1, -1)
+
+        this.is_dragging = false
+        this.scroll_velocity = new Vec2(0, 0)
+
+        this.map_data_table = new Table().setup(
+            [new TableColumn('Type', 15, (x) => x.display_type).sameSortAsElement(), new TableColumn('Info', 85, (x) => x.info_element)],
+            50,
+            () => {},
+            '50vw',
+        )
+    }
+
+    connectedCallback() {
+        document.addEventListener('keydown', this.canvasKeyDownHandler)
+        document.addEventListener('keyup', this.canvasKeyUpHandler)
+    }
+
+    disconnectedCallback() {
+        document.removeEventListener('keydown', this.canvasKeyDownHandler)
+        document.removeEventListener('keyup', this.canvasKeyUpHandler)
     }
 
     setup(rx_map) {
@@ -1236,8 +1350,6 @@ class MapPage extends HTMLElement {
             for (let col = 0; col < rx_map._Data.Width; col++) {
                 const px = col * this.tw
                 const py = row * this.th
-                const huffman_key = rx_map._Data.Tiles[row][col]
-                const terrain_tag = server_data.RxData.TileStackTerrainTags[rx_map._Data.TilesetId][huffman_key]
                 const event = rx_map.event_position_map[rx_map.getPositionalId(new Vec2(col, row))]
                 const graphic = event?.Graphic ?? event?.Pages[0]?.Graphic
 
@@ -1251,38 +1363,102 @@ class MapPage extends HTMLElement {
                     if (event_img_data) {
                         const draw_x_offset = event_img_data.w > this.tw ? -this.tw / 2 : 0
                         const draw_y_offset = event_img_data.h > this.th ? -this.th : 0
+
+                        ctx.save()
+                        if (graphic.Hue != 0) {
+                            ctx.filter = `hue-rotate(${graphic.Hue}deg)`
+                        }
+
                         ctx.drawImage(event_img_data.img, px + draw_x_offset, py + draw_y_offset, event_img_data.w, event_img_data.h)
+                        ctx.restore()
                     }
                 }
             }
         }
 
+        this.updateMapDataDisplay()
         return this
     }
 
-    canvasMouseMoveHandler(e) {
+    updateMapDataDisplay(filter_event = null) {
+        const pos_id = filter_event?.Known && filter_event.Known.Type != 'Graphic' ? this.rx_map.getPositionalIdFromEvent(filter_event) : undefined
+        this.map_data_container.replaceChildren(
+            this.map_data_table.setData(this.rx_map.event_table_data.filter((x) => !pos_id || x.pos_ids.includes(pos_id))),
+        )
+    }
+
+    canvasScrollPointerDown(e) {
+        if (e.button !== 0) return
+
+        this.is_dragging = true
+        this.map_scroll.setPointerCapture(e.pointerId)
+        this.map_scroll.style.cursor = 'grabbing'
+    }
+
+    canvasScrollPointerMove(e) {
+        if (!this.is_dragging) return
+
+        this.map_scroll.scrollLeft -= e.movementX
+        this.map_scroll.scrollTop -= e.movementY
+    }
+
+    stopDrag(e) {
+        if (!this.is_dragging) return
+        this.is_dragging = false
+
+        this.map_scroll.releasePointerCapture(e.pointerId)
+        this.map_scroll.style.cursor = 'grab'
+    }
+
+    canvasPointerMoveHandler(e) {
         const ctx = this.map_canvas.getContext('2d')
-        const point = this.getMousePointOnCanvas(e)
+        const point = new Vec2(e.offsetX - (e.offsetX % this.tw), e.offsetY - (e.offsetY % this.th))
 
         if (!this.current_cursor_vec2.equal(point)) {
             if (this.current_cursor_img_data != null) {
                 ctx.putImageData(this.current_cursor_img_data, this.current_cursor_vec2.x, this.current_cursor_vec2.y)
             }
 
+            const prev_event = this.rx_map.event_position_map[this.rx_map.getPositionalId(this.current_cursor_vec2.divide(this.dimen))]
             this.current_cursor_img_data = ctx.getImageData(point.x, point.y, this.tw, this.th)
             this.current_cursor_vec2 = point
             invertImg(ctx, point, this.dimen)
+
+            const event = this.rx_map.event_position_map[this.rx_map.getPositionalId(point.divide(this.dimen))]
+            console.log(event)
+            if ((event?.Known && event.Known.Type != 'Graphic') || (prev_event?.Known && prev_event.Known.Type != 'Graphic')) {
+                this.updateMapDataDisplay(event)
+            }
         }
     }
 
-    canvasClickHandler(e) {
-        const point = this.getMousePointOnCanvas(e).divide(this.dimen)
-        const event = this.rx_map.event_position_map[this.rx_map.getPositionalId(point)]
-        console.log(event)
+    canvasKeyDownHandler = (e) => {
+        if (!e.repeat) {
+            if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+                this.scroll_velocity = this.scroll_velocity.add(new Vec2(0, -this.MAP_KEY_SCROLL_SPEED))
+            } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
+                this.scroll_velocity = this.scroll_velocity.add(new Vec2(0, this.MAP_KEY_SCROLL_SPEED))
+            } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+                this.scroll_velocity = this.scroll_velocity.add(new Vec2(-this.MAP_KEY_SCROLL_SPEED, 0))
+            } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+                this.scroll_velocity = this.scroll_velocity.add(new Vec2(this.MAP_KEY_SCROLL_SPEED, 0))
+            }
+        }
+
+        this.map_scroll.scrollLeft += this.scroll_velocity.x
+        this.map_scroll.scrollTop += this.scroll_velocity.y
     }
 
-    getMousePointOnCanvas(e) {
-        return new Vec2(e.offsetX - (e.offsetX % this.tw), e.offsetY - (e.offsetY % this.th))
+    canvasKeyUpHandler = (e) => {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+            this.scroll_velocity = this.scroll_velocity.add(new Vec2(0, this.MAP_KEY_SCROLL_SPEED))
+        } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
+            this.scroll_velocity = this.scroll_velocity.add(new Vec2(0, -this.MAP_KEY_SCROLL_SPEED))
+        } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+            this.scroll_velocity = this.scroll_velocity.add(new Vec2(this.MAP_KEY_SCROLL_SPEED, 0))
+        } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+            this.scroll_velocity = this.scroll_velocity.add(new Vec2(-this.MAP_KEY_SCROLL_SPEED, 0))
+        }
     }
 }
 customElements.define('party-map-page', MapPage)
@@ -1352,12 +1528,12 @@ class DexPage extends HTMLElement {
                 'filter_show_pokemon',
                 new Table().setup(
                     [
-                        new TableColumn('Dex #', 13, (x) => new VerticalStack().setup([x.dex_num, x._Data.Name])).setSortValueFunc((x) => x.dex_num),
+                        new TableColumn('Dex #', 13, (x) => new Stack().vert([x.dex_num, x._Data.Name])).setSortValueFunc((x) => x.dex_num),
                         new TableColumn('', 10, (x) => x.icon),
                         new TableColumn('Type 1', 7, (x) => getTypeIcon(x.type1._ID)).setSortValueFunc((x) => x.type1._ID),
                         new TableColumn('Type 2', 7, (x) => getTypeIcon(x.type2?._ID)).setSortValueFunc((x) => x.type2?._ID ?? '_'),
-                        new TableColumn('Abilities', 15, (x) => new VerticalStack().setup(x.abilities.map((y) => y.capsule_element))),
-                        new TableColumn('Tribes', 15, (x) => new VerticalStack().setup(x.tribes.map((x) => x.capsule_element))),
+                        new TableColumn('Abilities', 15, (x) => new Stack().vert(x.abilities.map((y) => y.capsule_element))),
+                        new TableColumn('Tribes', 15, (x) => new Stack().vert(x.tribes.map((x) => x.capsule_element))),
                         new TableColumn('HP', 9, (x) => x._Data.BaseStats.HP).sameSortAsElement(),
                         new TableColumn('Atk', 9, (x) => x._Data.BaseStats.Atk).sameSortAsElement(),
                         new TableColumn('Def', 9, (x) => x._Data.BaseStats.Def).sameSortAsElement(),
@@ -1443,7 +1619,7 @@ class DexPage extends HTMLElement {
                 'filter_show_types',
                 new Table().setup(
                     [
-                        new TableColumn(new VerticalStack().setup(['Def →', 'Atk ↓']), 5, (x) => getTypeIcon(x._ID, 0.25)),
+                        new TableColumn(new Stack().vert(['Def →', 'Atk ↓']), 5, (x) => getTypeIcon(x._ID, 0.25)),
                         ...PbsType.non_pseudo_list.map(
                             (def) =>
                                 new TableColumn(getTypeIcon(def._ID, 0.25), 5, (atk, td) =>
@@ -1476,7 +1652,7 @@ class DexPage extends HTMLElement {
                 new Table().setup(
                     [
                         new TableColumn('Pokémon', 10, (x) =>
-                            new VerticalStack().setup([getPokemonIconImg(x.pokemon._ID), x.pokemon._Data.Name]),
+                            new Stack().vert([getPokemonIconImg(x.pokemon._ID), x.pokemon._Data.Name]),
                         ).setSortValueFunc((x) => x.pokemon._Data.Name),
                         new TableColumn('Location', 10, (x) => x.map._Data.Name).sameSortAsElement(),
                         new TableColumn('Spot', 10, (x) => x.display_zone).sameSortAsElement(),
@@ -1670,6 +1846,15 @@ async function getServerData() {
     async function handleData() {
         const response = await fetch('data.json')
         server_data = await response.json()
+        const data_version = server_data.Atlas.SpriteAtlas.Artifact
+
+        // Slice and store the atlas
+        sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
+        if (Object.keys(sliced_atlas_data).length === 0) {
+            await PersistedDataHandler.clearSpriteBitmaps()
+            await PersistedDataHandler.sliceAndStoreAtlas(data_version, server_data.Atlas.SpriteAtlas)
+            sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
+        }
 
         // Build all the PBS data classes
         pbs_data.generations = [...new Set(Object.values(server_data.PBS.Pokemon).map((x) => x.Generation))].filter((x) => x).sort()
@@ -1717,15 +1902,6 @@ async function getServerData() {
 
     try {
         await handleData()
-        const data_version = server_data.DataVersion
-
-        sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
-        if (Object.keys(sliced_atlas_data).length === 0) {
-            await PersistedDataHandler.clearSpriteBitmaps()
-            await PersistedDataHandler.sliceAndStoreAtlas(data_version, server_data.Atlas.SpriteAtlas)
-            sliced_atlas_data = await PersistedDataHandler.loadAllSlicedBitmaps(data_version)
-        }
-
         loading_splash.remove()
         pushPage(new DexPage())
 
@@ -1738,6 +1914,17 @@ async function getServerData() {
     } catch (error) {
         console.log(`Data load error: ${error}`)
     }
+}
+
+function arrayUnique(arr, predicate) {
+    const set = new Set()
+    return arr.filter((item) => {
+        const key = predicate(item)
+        if (set.has(key)) return false
+
+        set.add(key)
+        return true
+    })
 }
 
 function boolCheckDisplay(value) {
@@ -1773,4 +1960,23 @@ navigation.addEventListener('navigate', (event) => {
         },
     })
 })
+
+class Vec2 {
+    constructor(x, y) {
+        this.x = x
+        this.y = y
+    }
+
+    add(other) {
+        return new Vec2(this.x + other.x, this.y + other.y)
+    }
+
+    divide(other) {
+        return new Vec2(this.x / other.x, this.y / other.y)
+    }
+
+    equal(other) {
+        return this.x == other.x && this.y == other.y
+    }
+}
 

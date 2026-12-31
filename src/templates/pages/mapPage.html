@@ -1,0 +1,18 @@
+<template id="party-map-page-template">
+    <style>
+        .mapScroll {
+            width: 50vw;
+            height: 85vh;
+            overflow: scroll;
+            scrollbar-color: #007 #bada55;
+            cursor: grab;
+        }
+    </style>
+    <h1 id="title_h1" style="text-align: center"></h1>
+    <div style="display: flex; gap: 10px">
+        <div id="map_scroll" class="mapScroll">
+            <canvas id="map_canvas"></canvas>
+        </div>
+        <div id="map_data_container"></div>
+    </div>
+</template>

@@ -12,19 +12,6 @@
         <party-loading-splash id="loading_splash"></party-loading-splash>
     </body>
 
-<template id="party-vertical-stack-template">
-    <style>
-        .stack {
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-            align-items: center;
-        }
-    </style>
-
-    <div id="container" class="stack"></div>
-</template>
-
 <template id="party-checkbox-template">
     <style>
         label {
@@ -63,8 +50,6 @@
         }
 
         table {
-            width: 95vw;
-            max-width: 95vw;
             table-layout: fixed;
         }
 
@@ -231,6 +216,79 @@
     <span id="text_span"></span>
 </template>
 
+<template id="party-dropdown-template">
+    <style></style>
+    <datalist id="data"></datalist>
+    <input id="list" list="data" />
+</template>
+
+<template id="party-atlas-img-template">
+    <style>
+        :host {
+            display: block;
+            margin: auto;
+        }
+    </style>
+    <canvas id="img"></canvas>
+</template>
+
+<template id="party-filter-option-template">
+    <style>
+        :host {
+            font-size: 22px;
+            border-bottom: 3px solid #7d9198;
+            cursor: pointer;
+            padding-left: 8px;
+            padding-right: 3px;
+            padding-bottom: 3px;
+            transition: border 0.2s;
+        }
+        :host([active]) {
+            border-bottom-color: #e8eadd;
+        }
+        :host(:not([active]):hover) {
+            border-bottom: 3px solid #69a3d0;
+        }
+    </style>
+    <span id="header"><slot></slot></span>
+</template>
+
+<template id="party-stack-template">
+    <style>
+        .stack {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            align-items: center;
+        }
+    </style>
+
+    <div id="container" class="stack"></div>
+</template>
+
+<template id="party-type-chart-cell-template">
+    <style>
+        .div {
+            text-align: center;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+
+    <div id="div" class="div"></div>
+</template>
+
+<template id="party-filter-form-moves-template">
+    <style></style>
+    <div>
+        <party-checkbox id="is_primival_checkbox">Is Primeval</party-checkbox>
+    </div>
+    <div>
+        <party-drop-down id="name_dropdown" placeholder="Move Name"></party-drop-down>
+        <input id="desc_input" placeholder="Move Description" />
+    </div>
+</template>
+
 <template id="party-loading-splash-template">
     <style>
         .spinner {
@@ -316,69 +374,22 @@
     <div id="filtered_data_container" class="centeredContainer"></div>
 </template>
 
-<template id="party-dropdown-template">
-    <style></style>
-    <datalist id="data"></datalist>
-    <input id="list" list="data" />
-</template>
-
-<template id="party-atlas-img-template">
-    <style>
-        :host {
-            display: block;
-            margin: auto;
-        }
-    </style>
-    <canvas id="img"></canvas>
-</template>
-
-<template id="party-filter-option-template">
-    <style>
-        :host {
-            font-size: 22px;
-            border-bottom: 3px solid #7d9198;
-            cursor: pointer;
-            padding-left: 8px;
-            padding-right: 3px;
-            padding-bottom: 3px;
-            transition: border 0.2s;
-        }
-        :host([active]) {
-            border-bottom-color: #e8eadd;
-        }
-        :host(:not([active]):hover) {
-            border-bottom: 3px solid #69a3d0;
-        }
-    </style>
-    <span id="header"><slot></slot></span>
-</template>
-
 <template id="party-map-page-template">
-    <style></style>
-    <h1 id="title_h1" style="text-align: center"></h1>
-    <canvas id="map_canvas"></canvas>
-</template>
-
-<template id="party-type-chart-cell-template">
     <style>
-        .div {
-            text-align: center;
-            width: 100%;
-            height: 100%;
+        .mapScroll {
+            width: 50vw;
+            height: 85vh;
+            overflow: scroll;
+            scrollbar-color: #007 #bada55;
+            cursor: grab;
         }
     </style>
-
-    <div id="div" class="div"></div>
-</template>
-
-<template id="party-filter-form-moves-template">
-    <style></style>
-    <div>
-        <party-checkbox id="is_primival_checkbox">Is Primeval</party-checkbox>
-    </div>
-    <div>
-        <party-drop-down id="name_dropdown" placeholder="Move Name"></party-drop-down>
-        <input id="desc_input" placeholder="Move Description" />
+    <h1 id="title_h1" style="text-align: center"></h1>
+    <div style="display: flex; gap: 10px">
+        <div id="map_scroll" class="mapScroll">
+            <canvas id="map_canvas"></canvas>
+        </div>
+        <div id="map_data_container"></div>
     </div>
 </template>
 
